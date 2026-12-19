@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e9d3a4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BKTO POCKET">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>BKTO POCKET</title>
+<script src="characters.js"></script>
+<script src="buildings.js"></script>
+<style>
+@font-face{font-family:Cubic;src:url(Cubic_11.woff2) format("woff2");font-display:swap}
+:root{--bg:#e9d3a4;--panel:#f7e9c6;--line:#6b4226;--edge:#3d2414;--ink:#3d2414;--mute:#8a6a48;--up:#2c8a4b;--dn:#c8352f;--gold:#b5651d;--cy:#2f6fb0;--tagink:#fff6dc;--warn:#c98a12}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#3d2414;overscroll-behavior:none}
+body{font-family:Cubic,ui-monospace,Menlo,monospace;color:var(--ink);font-size:16px;line-height:1.25;-webkit-font-smoothing:none;-webkit-text-size-adjust:100%}
+canvas{image-rendering:pixelated;display:block}
+b{font-weight:400}
+#app{max-width:480px;height:100dvh;margin:0 auto;background:var(--bg);display:flex;flex-direction:column;position:relative}
+.hd{padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;display:flex;justify-content:space-between;align-items:flex-end;flex:none}
+.hd .t{font-size:24px;color:var(--gold)}
+.hd .s{font-size:12px;color:var(--mute);text-align:right;line-height:1.35}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 0 18px}
+.led{display:inline-block;width:8px;height:8px;background:var(--up);box-shadow:0 0 0 2px rgba(61,36,20,.3);margin-right:6px;vertical-align:1px}
+.led.bad{background:var(--dn)} .led.warn{background:var(--warn)} .led.off{background:#b9a57f}
+.px,.tile,.scene{background:var(--panel);box-shadow:inset 0 0 0 2px #fff6dc,0 0 0 3px var(--line),0 5px 0 3px rgba(61,36,20,.35)}
+.px{margin:0 15px 16px;padding:10px 12px}
+.tile{padding:7px 8px}
+.cap{font-size:12px;color:var(--mute)}
+.sec{font-size:12px;color:var(--mute);margin:0 15px 8px;display:flex;justify-content:space-between}
+.tag{display:inline-block;font-size:12px;padding:1px 6px;color:var(--tagink);background:var(--up);white-space:nowrap}
+.tag.gold{background:var(--gold)} .tag.cy{background:var(--cy)} .tag.red{background:var(--dn)} .tag.warn{background:var(--warn)} .tag.grey{background:var(--mute)}
+.name{font-size:20px}
+.name b{padding:0 6px;margin-right:8px;color:var(--tagink)}
+.tm .name b{background:var(--cy)} .tr .name b{background:var(--gold)}
+.flex{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.big{font-size:36px;line-height:1.1}
+.mid{font-size:24px;line-height:1.15}
+.up{color:var(--up)} .dn{color:var(--dn)} .gd{color:var(--gold)} .cy{color:var(--cy)} .mu{color:var(--mute)} .wn{color:var(--warn)}
+.tag.cy{color:var(--tagink)}
+.fu{background:var(--up)} .fd{background:var(--dn)} .fg{background:var(--gold)}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-top:8px}
+.kv div{display:flex;justify-content:space-between;font-size:16px;border-top:2px dotted var(--line);padding-top:5px}
+.kv span{color:var(--mute);font-size:12px;align-self:center}
+.scene{position:relative;margin:0 15px 16px;overflow:hidden}
+.scene canvas.bg{width:100%;height:auto}
+.scene .ch{position:absolute;width:17.78%;height:auto;animation:bob 1.2s steps(1) infinite}
+.scene .ch.r{animation-delay:.6s}
+.scene .ch.off{filter:grayscale(1) brightness(.75);animation:none}
+@keyframes bob{0%,49%{transform:translateY(0)}50%,100%{transform:translateY(-.9%)}}
+@media (prefers-reduced-motion:reduce){.scene .ch{animation:none}}
+.plate{position:absolute;top:8px;font-size:12px;padding:1px 6px;background:#3d2414;color:#f4f0dc;box-shadow:0 0 0 2px var(--line)}
+.bub{position:absolute;top:72%;font-size:12px;padding:3px 7px;background:#fffdf2;color:#3d2414;box-shadow:0 0 0 2px #3d2414;white-space:nowrap}
+.bub.bad{background:#c8352f;color:#fff6dc}
+.feed>div{display:flex;gap:8px;font-size:12px;padding:6px 0;border-top:2px dotted var(--line);align-items:baseline}
+.feed>div:first-child{border-top:0}
+.feed .w{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feed .w.wrap{white-space:normal;font-size:16px}
+.tabs{flex:none;background:#8a5a3a;box-shadow:0 -3px 0 #3d2414;display:grid;grid-template-columns:repeat(4,1fr);padding:9px 0 calc(env(safe-area-inset-bottom) + 8px)}
+.tabs button{all:unset;display:block;text-align:center;font-size:12px;color:#e9d3a4;min-height:46px;cursor:pointer;position:relative}
+.tabs canvas{width:24px;height:24px;margin:0 auto 4px;opacity:.6}
+.tabs .on{color:#fff04a} .tabs .on canvas{opacity:1}
+.tabs .dot{position:absolute;top:-2px;left:50%;margin-left:10px;min-width:16px;height:16px;line-height:16px;font-size:12px;background:var(--dn);color:#fff6dc;box-shadow:0 0 0 2px #3d2414}
+.tabs .dot.warn{background:var(--warn)}
+.tiles{display:grid;gap:11px;margin:0 15px 16px}
+.tile .v{font-size:20px}
+.srcs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 4px;font-size:12px}
+.rk{display:grid;grid-template-columns:20px 1fr 78px;gap:8px;align-items:center;padding:6px 0;border-top:2px dotted var(--line)}
+.rk:first-child{border-top:0}
+.rk>div{min-width:0}
+.rk .n{font-size:16px;color:var(--gold)}
+.rk .w{font-size:12px;line-height:1.3;word-break:break-all}
+.rk .v{text-align:right;font-size:16px}
+.bar{height:6px;background:#d9bf8c;margin-top:4px}
+.bar i{display:block;height:100%}
+.mk{display:grid;grid-template-columns:46px 1fr 52px 52px;gap:8px;align-items:center;padding:6px 0;border-top:2px dotted var(--line)}
+.mk:first-child{border-top:0}
+.mk .a{font-size:20px}
+.split{height:18px;display:flex;background:#d9bf8c}
+.split i{display:block;height:18px}
+.mk .p{font-size:16px;text-align:right}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th{font-size:12px;color:var(--mute);font-weight:400;text-align:right;padding-bottom:4px}
+td{text-align:right;padding:3px 0;border-top:2px dotted var(--line)}
+th:first-child,td:first-child{text-align:left}
+tr.sum td{color:var(--gold)}
+.hist{display:grid;grid-template-columns:40px 1fr;gap:6px;align-items:center;padding:3px 0;font-size:12px}
+.hist span{display:flex;gap:3px}
+.hist i{flex:1;max-width:22px;height:10px;display:block}
+.hp{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:12px;margin-top:8px}
+.hp .bar{height:10px;margin:0}
+.stale{opacity:.55}
+.note{font-size:12px;color:var(--mute);margin:0 18px 14px;line-height:1.5}
+#pair{position:absolute;inset:0;background:rgba(61,36,20,.82);display:flex;align-items:center;justify-content:center;padding:24px;z-index:5}
+#pair[hidden]{display:none}
+#pair .px{margin:0;width:100%;max-width:340px;padding:16px}
+#pair input{font:inherit;width:100%;margin:12px 0;padding:10px;border:0;background:#fffdf2;color:var(--ink);box-shadow:0 0 0 3px var(--line);border-radius:0;outline:0}
+#pair button{all:unset;display:block;width:100%;text-align:center;padding:12px 0;background:var(--gold);color:#fff6dc;font-size:16px;cursor:pointer;box-sizing:border-box}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hd"><div class="t">BKTO POCKET</div><div class="s" id="conn"><span class="led off"></span>連線中…</div></div>
+  <main id="view"></main>
+  <nav class="tabs" id="tabs"></nav>
+  <div id="pair" hidden><div class="px"><div class="name">輸入配對碼</div><div class="cap" style="margin-top:6px;line-height:1.5">第一次使用要配對一次。請在電腦上打開「BKTO POCKET」，把畫面上的配對碼貼到這裡。</div>
+    <input id="pk" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="配對碼"><button id="pb">配對</button></div></div>
+</div>
+
+<script>
+'use strict';
+const REPO = 'GINGINXL/bkto-pocket-app';
+const APP = location.hostname.endsWith('github.io');      // phone-app mode: static page, finds the Mac through endpoint.json
+const NTM = '時神', NTR = '逆轉攤主';
+let API = '', TOK = '', S = null, OFF = 0, lastOk = 0, lastFind = 0, tab = 'home', connErr = '';
+if (['tm', 'tr', 'alert'].includes(location.hash.slice(1))) tab = location.hash.slice(1);
+(function () {
+  const k = new URLSearchParams(location.search).get('k');
+  try { if (k) localStorage.setItem('bkp_k', k); TOK = k || localStorage.getItem('bkp_k') || ''; } catch (e) { TOK = k || ''; }
+})();
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const num = (x) => x == null ? '—' : Number(x).toLocaleString('en-US');
+const usd = (x, d = 2) => x == null ? '—' : (x < 0 ? '-' : '+') + '$' + Math.abs(x).toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d});
+const cls = (x) => x > 0 ? 'up' : x < 0 ? 'dn' : 'mu';
+const mmss = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const hm = (t) => { const d = new Date(t * 1000); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const md = (t) => { const d = new Date(t * 1000); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm(t); };
+const nowS = () => Date.now() / 1000 + OFF;
+const cent = (v) => (v * 100 >= 99 || v * 100 <= 1 ? (v * 100).toFixed(1).replace('.0', '') : Math.round(v * 100)) + '¢';
+
+/* ---------- pixel helpers ---------- */
+function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function sprite(ctx, map, col) { ctx.fillStyle = col; map.forEach((r, j) => [...r].forEach((c, i) => { if (c === '1') ctx.fillRect(i, j, 1, 1); })); }
+const ICON = {
+  home: ["...11...", "..1111..", ".111111.", "11111111", ".1....1.", ".1.11.1.", ".1.11.1.", ".111111."],
+  tm: ["..1111..", ".1....1.", "1..1...1", "1..1...1", "1..111.1", "1......1", ".1....1.", "..1111.."],
+  tr: ["11111111", "1......1", "1.1..1.1", "1......1", "1......1", "1.1..1.1", "1......1", "11111111"],
+  alert: ["...11...", "..1111..", ".111111.", ".111111.", ".111111.", "11111111", "........", "...11..."]};
+const TABS = [['home', '總覽'], ['tm', NTM], ['tr', NTR], ['alert', '警報']];
+function drawTabs() {
+  const el = $('tabs'); el.innerHTML = '';
+  const reds = S ? S.alerts.filter(a => a.level === 'red').length : 0, all = S ? S.alerts.length : 0;
+  TABS.forEach(([k, l]) => {
+    const b = document.createElement('button'); if (k === tab) b.className = 'on';
+    const c = mk(8, 8); sprite(c.getContext('2d'), ICON[k], k === tab ? '#fff04a' : '#e9d3a4'); b.append(c); b.append(l);
+    if (k === 'alert' && all) { const d = document.createElement('span'); d.className = 'dot' + (reds ? '' : ' warn'); d.textContent = all; b.append(d); }
+    b.onclick = () => { tab = k; $('view').scrollTop = 0; render(); };
+    el.append(b);
+  });
+}
+
+/* ---------- village scene (built once) ---------- */
+let SCENE = null;
+function buildScene() {
+  const W = 180, H = 122, c = mk(W, H), g = c.getContext('2d'); const R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  R(0, 0, W, 22, '#6fbdf0'); R(0, 22, W, 20, '#93d2f6'); R(0, 42, W, 30, '#c2e8fb');
+  for (let x = 0; x < W; x += 2) { R(x, 21 + (x / 2 % 2), 1, 1, '#93d2f6'); R(x, 41 + (x / 2 % 2), 1, 1, '#c2e8fb'); }
+  R(84, 6, 10, 10, '#fff6c8'); R(86, 4, 6, 14, '#fff6c8'); R(82, 8, 14, 6, '#fff6c8');
+  [[4, 24], [150, 34], [96, 26]].forEach(([x, y]) => { R(x, y + 3, 20, 5, '#fff'); R(x + 4, y, 9, 4, '#fff'); R(x + 11, y + 1, 6, 3, '#fff'); R(x, y + 7, 20, 1, '#d6eefb'); });
+  for (let x = 0; x < W; x++) { const h = Math.round(9 + 7 * Math.sin(x / 17) + 4 * Math.sin(x / 7 + 1)); R(x, 74 - h, 1, h + 6, '#7cc97a'); }
+  for (let x = 0; x < W; x++) { const h = Math.round(5 + 4 * Math.sin(x / 11 + 2)); R(x, 76 - h, 1, h + 4, '#5fb469'); }
+  R(0, 76, W, H - 76, '#58a55c');
+  for (let i = 0; i < 70; i++) { const x = (i * 37) % W, y = 78 + (i * 23) % 42; R(x, y, 2, 1, '#4a9150'); R(x + 1, y - 1, 1, 1, '#6cc070'); }
+  R(87, 70, 6, 24, '#6b4226'); R(80, 50, 20, 20, '#2c8a4b'); R(77, 55, 26, 11, '#2c8a4b'); R(82, 47, 16, 5, '#3aa35c'); R(80, 53, 7, 6, '#3aa35c'); R(93, 60, 7, 6, '#236e3b');
+  R(84, 58, 2, 2, '#c8352f'); R(95, 54, 2, 2, '#c8352f'); R(89, 65, 2, 2, '#c8352f');
+  R(0, 104, W, 12, '#e6c98c'); R(0, 116, W, 1, '#c9a868'); R(0, 103, W, 1, '#f1dba6'); R(36, 95, 16, 9, '#e6c98c'); R(126, 95, 16, 9, '#e6c98c');
+  for (let i = 0; i < 26; i++) R((i * 31) % W, 105 + (i * 7) % 10, 2, 1, '#c9a868');
+  [[8, 118], [70, 119], [112, 118], [168, 119], [92, 100]].forEach(([x, y], i) => { R(x, y, 2, 2, i % 2 ? '#fff04a' : '#ff8fb0'); R(x, y + 2, 1, 2, '#2c8a4b'); });
+  const B = window.BKTO_BUILDINGS, C = window.BKTO_CHARS;
+  g.globalAlpha = .22; R(4, 94, 80, 3, '#000'); R(96, 94, 80, 3, '#000'); g.globalAlpha = 1;
+  g.drawImage(B.render('ta', 1), 2, 18); g.drawImage(B.render('rd', 1), 94, 18);
+  g.globalAlpha = .25; R(56, 112, 22, 3, '#000'); R(102, 112, 22, 3, '#000'); g.globalAlpha = 1;
+  c.className = 'bg';
+  const el = document.createElement('div'); el.className = 'scene'; el.append(c);
+  const put = (id, x, y, k) => { const s = C.render(id, 1); s.style.cssText = ''; s.className = 'ch ' + k; s.style.left = (x / W * 100) + '%'; s.style.top = (y / H * 100) + '%'; el.append(s); return s; };
+  const tm = put('t1', 51, 75, 'l'), tr = put('r1', 97, 75, 'r');
+  el.insertAdjacentHTML('beforeend', `<span class="plate" style="left:8px" id="plTm"></span><span class="plate" style="right:8px" id="plTr"></span><span class="bub" style="left:2%" id="buTm"></span><span class="bub" style="right:2%" id="buTr"></span>`);
+  SCENE = {el, tm, tr};
+}
+function spark(el, w, h, a) {
+  if (!a || a.length < 2) return;
+  const c = mk(w, h), g = c.getContext('2d'), mn = Math.min(...a), mx = Math.max(...a);
+  for (let x = 0; x < w; x++) { const v = a[Math.min(a.length - 1, Math.floor(x / w * a.length))], y = Math.round((h - 2) - (v - mn) / (mx - mn || 1) * (h - 3));
+    g.fillStyle = 'rgba(44,138,75,.2)'; g.fillRect(x, y + 1, 1, h - y); g.fillStyle = '#2c8a4b'; g.fillRect(x, y, 1, 2); }
+  c.style.width = (w * 2) + 'px'; c.style.height = (h * 2) + 'px'; el.append(c);
+}
+
+/* ---------- views ---------- */
+const hp = (lab, a, b) => `<div class="hp"><span class="mu">${lab}</span><div class="bar"><i class="fu" style="width:${b ? Math.max(a ? 3 : 0, Math.round(a / b * 100)) : 0}%"></i></div><span>${num(a)}/${num(b)}</span></div>`;
+const runTag = (o, okText) => o.up ? `<span class="tag">${okText}</span>` : `<span class="tag red">沒有回應</span>`;
+const trAll = () => (S.tr.assets || []).find(a => a.asset === 'all') || {};
+const nextEnd = () => { const l = (S.tr.live || []).map(m => m.end); return l.length ? Math.min(...l) : null; };
+const srcOk = () => { const v = Object.values(S.tm.status || {}); return [v.filter(x => x === '正常').length, v.length]; };
+function feedRows(n) {
+  const rows = [];
+  (S.tr.log || []).slice(-2).reverse().forEach(l => { const m = l.match(/^(\S+) resolved (\w+)-.* (\w+)$/);
+    rows.push(`<div><span class="mu">${m ? m[1] : ''}</span><span class="tag gold">TR</span><span class="w">${m ? m[2].toUpperCase() + ' 結算：' + (m[3] === 'Up' ? '漲' : '跌') : esc(l)}</span></div>`); });
+  (S.tm.recent || []).slice(0, n).forEach(r => rows.push(`<div><span class="mu">${esc(r.time)}</span><span class="tag cy">TM</span><span class="w">${esc(String(r.strategy).replace(/\(.*?\)/, ''))}　${esc(r.side)}</span><span class="${cls(r.net)}">${usd(r.net)}</span></div>`));
+  return rows.length ? rows.join('') : '<div><span class="w mu">還沒有動態</span></div>';
+}
+
+function vHome() {
+  const tm = S.tm, tr = S.tr, all = trAll(), [so, sn] = srcOk(), best = (tm.top || [])[0], v = $('view');
+  if (!SCENE) buildScene();
+  if (!v.contains(SCENE.el)) { v.innerHTML = '<div id="hb"></div>'; v.prepend(SCENE.el); }      // keep the scene mounted so its animation does not restart
+  SCENE.tm.classList.toggle('off', !tm.up); SCENE.tr.classList.toggle('off', !tr.up);
+  $('plTm').innerHTML = `${NTM}的神殿`; $('plTr').innerHTML = `${NTR}的賭場`;
+  const bt = $('buTm'), br = $('buTr');
+  bt.className = 'bub' + (tm.up ? '' : ' bad'); bt.textContent = tm.up ? `${num(tm.n_win)} 組賺錢中` : '沒有回應！';
+  br.className = 'bub' + (tr.up ? '' : ' bad'); br.textContent = tr.up ? `${num(all.n)} 注 ${num(all.w)} 中${all.w ? '！' : '…'}` : '沒有回應！';
+  const liveOk = (tr.live || []).filter(m => m.ws).length, liveN = (tr.live || []).length, ne = nextEnd();
+  const reds = S.alerts.filter(a => a.level === 'red').length, yel = S.alerts.length - reds;
+  $('hb').innerHTML = `
+  <div class="px tm${tm.up ? '' : ' stale'}" data-go="tm"><div class="flex"><div class="name"><b>TM</b>${NTM}<span class="cap">　時間差模擬</span></div>${runTag(tm, '運作 ' + num(tm.run_min) + ' 分')}</div>
+    ${hp('賺錢策略', tm.n_win, tm.n_ok)}
+    <div class="kv"><div><span>目前最佳</span><b class="${cls(best && best.net)}">${best ? usd(best.net) : '—'}</b></div><div><span>報價來源</span><b class="${so === sn ? 'up' : 'dn'}">${so}/${sn} 正常</b></div>
+    <div><span>本輪成交</span>${num(tm.round_trades)}</div><div><span>最新成交</span>${tm.last_trade ? hm(tm.last_trade) : '—'}</div></div></div>
+  <div class="px tr${tr.up ? '' : ' stale'}" data-go="tr"><div class="flex"><div class="name"><b>TR</b>${NTR}<span class="cap">　5 分鐘盤模擬</span></div>${tr.up ? `<span class="tag gold">下一盤 <span data-end="${ne || ''}">—</span></span>` : '<span class="tag red">沒有回應</span>'}</div>
+    ${hp('命中', all.w, all.n)}
+    <div class="kv"><div><span>模擬損益</span><b class="${cls(all.pnl)}">${usd(all.pnl)}</b></div><div><span>盤口連線</span><b class="${liveOk === liveN && liveN ? 'up' : 'dn'}">${liveOk}/${liveN} 正常</b></div>
+    <div><span>已觀測</span>${num(all.windows)} 盤</div><div><span>每注</span>$${num((tr.rule || {}).stake_usd)}</div></div></div>
+  <div class="px flex" style="font-size:12px" data-go="alert"><span><span class="led${reds ? ' bad' : yel ? ' warn' : ''}"></span>${S.alerts.length ? '警報 ' + S.alerts.length + ' 則' : '警報 0 則，一切正常'}</span><span class="mu">${S.alerts.length ? esc(S.alerts[0].text) : '停擺或斷線時這裡會亮紅燈'}</span></div>
+  <div class="sec"><span>冒險日誌</span><span></span></div><div class="px feed">${feedRows(3)}</div>
+  <div class="note">兩個程式都只是模擬，不下真單。這個 App 只能看，不能操作。</div>`;
+}
+
+function vTm() {
+  const tm = S.tm, [so, sn] = srcOk();
+  const short = {'Binance永續': 'Binance', 'Bybit永續': 'Bybit', 'OKX永續': 'OKX', 'Hyperliquid': 'Hyperliq', 'Lighter': 'Lighter', 'Alpaca真實股價': 'Alpaca', 'Coinbase現貨': 'Coinbase', 'Kraken現貨': 'Kraken'};
+  const rows = (tm.top || []).concat(tm.bottom || []), mx = Math.max(1, ...rows.map(s => Math.abs(s.net)));
+  const rk = (s, lab) => `<div class="rk"><span class="n">${lab}</span><div><div class="w">${esc(s.name)}</div><div class="cap">${num(s.trades)} 筆 · 勝率 ${num(s.win)}%</div><div class="bar"><i class="${s.net >= 0 ? 'fu' : 'fd'}" style="width:${Math.round(Math.abs(s.net) / mx * 100)}%"></i></div></div><div class="v ${cls(s.net)}">${usd(s.net)}</div></div>`;
+  $('view').innerHTML = `
+  <div class="px tm${tm.up ? '' : ' stale'}"><div class="flex"><div class="name"><b>TM</b>${NTM}<span class="cap">　BKTO-TM 時間差模擬</span></div>${runTag(tm, '運作 ' + num(tm.run_min) + ' 分')}</div>
+    ${hp('賺錢策略', tm.n_win, tm.n_ok)}<div class="cap" style="margin-top:6px">${num(tm.n_strat)} 組策略同時跑，其中 ${num(tm.n_ok)} 組已滿 30 筆</div></div>
+  <div class="tiles" style="grid-template-columns:repeat(3,1fr)">
+    <div class="tile"><div class="cap">本輪成交</div><div class="v">${num(tm.round_trades)}</div></div>
+    <div class="tile"><div class="cap">累計成交</div><div class="v">${num(tm.total_trades)}</div></div>
+    <div class="tile"><div class="cap">最新成交</div><div class="v">${tm.last_trade ? hm(tm.last_trade) : '—'}</div></div></div>
+  <div class="sec"><span>報價來源 ${so}/${sn} 正常</span><span>綠燈＝正常</span></div>
+  <div class="px"><div class="srcs">${Object.entries(tm.status || {}).map(([k, v]) => `<span><span class="led${v === '正常' ? '' : ' bad'}"></span>${esc(short[k] || k)}</span>`).join('')}</div></div>
+  <div class="sec"><span>最近 ${num(tm.n_recent)} 筆成交的累計走勢</span><span></span></div><div class="px" id="spk"></div>
+  <div class="sec"><span>賺最多 TOP 5（每筆名目 $1,000）</span><span>${num(tm.n_win)}/${num(tm.n_ok)} 組賺錢</span></div>
+  <div class="px">${(tm.top || []).map((s, i) => rk(s, i + 1)).join('') || '<div class="cap">還沒有滿 30 筆的策略</div>'}</div>
+  ${(tm.bottom || []).length ? `<div class="sec"><span>賠最多</span><span></span></div><div class="px">${tm.bottom.map(s => rk(s, '▼')).join('')}</div>` : ''}
+  <div class="sec"><span>各市場（所有策略淨利加總）</span><span></span></div>
+  <div class="tiles" style="grid-template-columns:repeat(4,1fr)">${Object.entries(tm.markets || {}).map(([k, m]) => `<div class="tile"><div class="cap">${k === '加密貨幣' ? '加密' : esc(k)}</div><div class="${m.trades ? cls(m.net) : 'mu'}" style="font-size:16px">${m.trades ? usd(m.net, 0) : '未成交'}</div><div class="cap">${num(m.n)} 組</div></div>`).join('')}</div>
+  <div class="sec"><span>最新成交</span><span></span></div><div class="px feed">${(tm.recent || []).map(r => `<div><span class="mu">${esc(r.time)}</span><span class="w">${esc(String(r.strategy).replace(/\(.*?\)/, ''))}　${esc(r.side)}</span><span class="${cls(r.net)}">${usd(r.net)}</span></div>`).join('') || '<div><span class="w mu">還沒有成交</span></div>'}</div>`;
+  const sp = $('spk'), w = Math.floor((sp.clientWidth - 24) / 2); if (w > 20) spark(sp, w, 26, tm.spark);
+}
+
+function vTr() {
+  const tr = S.tr, rule = tr.rule || {}, ne = nextEnd();
+  $('view').innerHTML = `
+  <div class="px tr${tr.up ? '' : ' stale'}"><div class="flex"><div class="name"><b>TR</b>${NTR}<span class="cap">　BKTO-TR 5 分鐘盤</span></div>${tr.up ? (tr.running ? '<span class="tag">運作中</span>' : '<span class="tag red">觀測器停了</span>') : '<span class="tag red">沒有回應</span>'}</div>
+    <div class="flex" style="margin-top:8px"><div><div class="cap">本盤倒數</div><div class="big gd" data-end="${ne || ''}">—</div></div>
+    <div style="text-align:right;font-size:12px;color:var(--mute);line-height:1.5">規則：收盤前 ${num(rule.lead_s)} 秒<br>熱門邊 ≤ ${Math.round((rule.fav_max_price || 0) * 100)}¢ 就買冷門邊<br>每注 $${num(rule.stake_usd)}</div></div>
+    <div class="bar" style="height:9px;margin-top:8px"><i class="fg" data-endbar="${ne || ''}" style="width:0"></i></div></div>
+  <div class="sec"><span>現在盤口</span><span>左綠 漲 ／ 右紅 跌</span></div>
+  <div class="px">${(tr.live || []).map(m => `<div class="mk"><span class="a">${esc(m.asset)}</span><div><div class="split"><i class="fu" style="width:${Math.round(m.up * 100)}%"></i><i class="fd" style="flex:1"></i></div>
+    <div class="cap" style="margin-top:3px">${m.ws ? (m.lock ? '已鎖盤，不下注' : '未鎖盤，可下注') : '<span class="dn">盤口連線中斷</span>'}</div></div><span class="p up">${cent(m.up)}</span><span class="p dn">${cent(m.dn)}</span></div>`).join('') || '<div class="cap">目前沒有抓到盤口</div>'}</div>
+  <div class="sec"><span>模擬成績</span><span>命中才算贏</span></div>
+  <div class="px"><table><tr><th>幣</th><th>盤數</th><th>未鎖</th><th>下注</th><th>命中</th><th>損益</th></tr>${(tr.assets || []).map(a => `<tr${a.asset === 'all' ? ' class="sum"' : ''}><td>${a.asset === 'all' ? '合計' : esc(a.asset.toUpperCase())}</td><td>${num(a.windows)}</td><td>${num(a.unl)}</td><td>${num(a.n)}</td><td>${num(a.w)}</td><td class="${cls(a.pnl)}">${usd(a.pnl)}</td></tr>`).join('')}</table></div>
+  <div class="sec"><span>最近 12 盤結果（左邊最新）</span><span>綠 漲 ／ 紅 跌</span></div>
+  <div class="px" style="padding:7px 12px">${['BTC', 'ETH', 'SOL', 'XRP'].filter(k => (tr.hist || {})[k]).map(k => `<div class="hist"><span>${k}</span><span>${tr.hist[k].map(w => `<i class="${w ? 'fu' : 'fd'}"></i>`).join('')}</span></div>`).join('') || '<div class="cap">還沒有結果</div>'}</div>`;
+}
+
+function vAlert() {
+  const lv = {red: ['red', '紅燈'], yellow: ['warn', '黃燈'], ok: ['', '解除']}, who = {tm: NTM, tr: NTR};
+  $('view').innerHTML = `
+  <div class="sec"><span>現在的狀況</span><span></span></div>
+  <div class="px feed">${S.alerts.length ? S.alerts.map(a => `<div><span class="tag ${lv[a.level][0]}">${lv[a.level][1]}</span><span class="w wrap">${esc(a.text)}${a.since ? '（最新一筆 ' + hm(a.since) + '）' : ''}</span></div>`).join('') : '<div><span class="led"></span><span class="w wrap">一切正常，沒有警報</span></div>'}</div>
+  <div class="sec"><span>紀錄（最新在上）</span><span></span></div>
+  <div class="px feed">${S.history.length ? S.history.map(h => `<div><span class="mu">${md(h.t)}</span><span class="tag ${h.what === '解除' ? '' : lv[h.level][0]}">${h.what}</span><span class="w wrap" style="font-size:12px">${esc(h.text)}</span></div>`).join('') : '<div><span class="w mu">還沒有紀錄</span></div>'}</div>
+  <div class="sec"><span>會亮燈的情況</span><span></span></div>
+  <div class="px" style="font-size:12px;line-height:1.7"><span class="tag red">紅燈</span>　${NTM}或${NTR}沒有回應；報價來源異常；觀測器停了<br><span class="tag warn">黃燈</span>　${NTM}超過 30 分鐘沒有新成交；盤口連線中斷</div>
+  <div class="note">警報只會顯示在這個 App 裡，不會推播通知。電腦睡著或關機時，這裡會顯示連不到 Mac。</div>`;
+}
+
+function render() {
+  drawTabs();
+  if (!S) { $('view').innerHTML = `<div class="note" style="margin-top:30px">${esc(connErr || '讀取中…')}</div>`; return; }
+  ({home: vHome, tm: vTm, tr: vTr, alert: vAlert})[tab]();
+  tick();
+}
+$('view').addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g) { tab = g.dataset.go; $('view').scrollTop = 0; render(); } });
+
+/* ---------- clock: countdowns and the connection line ---------- */
+function tick() {
+  document.querySelectorAll('[data-end]').forEach(el => { const e = parseFloat(el.dataset.end); el.textContent = e ? mmss(Math.max(0, e - nowS())) : '—'; });
+  document.querySelectorAll('[data-endbar]').forEach(el => { const e = parseFloat(el.dataset.endbar); el.style.width = e ? Math.min(100, Math.max(0, (300 - (e - nowS())) / 3)) + '%' : '0'; });
+  const c = $('conn');
+  if (lastOk && Date.now() - lastOk < 15000) c.innerHTML = `<span class="led"></span>已連上 Mac<br>${Math.max(0, Math.round((Date.now() - lastOk) / 1000))} 秒前更新`;
+  else if (lastOk) c.innerHTML = `<span class="led bad"></span>連不到 Mac<br>上次更新 ${hm(lastOk / 1000)}`;
+  else c.innerHTML = `<span class="led ${connErr ? 'bad' : 'off'}"></span>${esc(connErr || '連線中…')}`;
+  $('app').querySelector('main').classList.toggle('stale', !!lastOk && Date.now() - lastOk > 15000);
+}
+setInterval(tick, 1000);
+
+/* ---------- data ---------- */
+async function findEndpoint() {
+  lastFind = Date.now();
+  for (const u of ['https://api.github.com/repos/' + REPO + '/contents/endpoint.json', 'endpoint.json?t=' + Date.now()]) {
+    try {
+      const r = await fetch(u, {cache: 'no-store', headers: u.startsWith('https://api') ? {Accept: 'application/vnd.github.raw+json'} : {}});
+      if (!r.ok) continue;
+      const j = await r.json();
+      if (j && /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(j.url || '')) { API = j.url; return true; }
+    } catch (e) {}
+  }
+  return false;
+}
+function pairing(show) { $('pair').hidden = !show; }
+let busy = false;
+async function refresh() {
+  if (busy || document.hidden) return; busy = true;
+  try {
+    if (!TOK) { pairing(true); connErr = '還沒配對'; return; }
+    if (APP && !API && !(await findEndpoint())) { connErr = '找不到電腦的位址'; return; }
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 9000);
+    const r = await fetch(API + '/api/state', {headers: {'X-BKP-Token': TOK}, cache: 'no-store', signal: ctl.signal}); clearTimeout(to);
+    if (r.status === 401) { connErr = '配對碼不對'; pairing(true); return; }
+    if (!r.ok) throw new Error(r.status);
+    S = await r.json(); OFF = S.now - Date.now() / 1000; lastOk = Date.now(); connErr = ''; pairing(false); render();
+  } catch (e) {
+    connErr = APP ? '連不到 Mac（睡著或沒開）' : '連不到 BKTO POCKET';
+    if (APP && Date.now() - lastFind > 60000) findEndpoint();          // the outside address changes when the tunnel restarts
+  } finally { busy = false; if (!S) render(); tick(); }
+}
+$('pb').onclick = () => { const v = $('pk').value.trim(); if (!v) return; TOK = v; try { localStorage.setItem('bkp_k', v); } catch (e) {} pairing(false); refresh(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+if (APP && !/iPhone|iPad|iPod/.test(navigator.userAgent)) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.append(l); }
+render(); refresh(); setInterval(refresh, 4000);
+</script>
+</body>
+</html>
