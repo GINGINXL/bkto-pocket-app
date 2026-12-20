@@ -226,8 +226,8 @@ function vHome() {
     <div class="kv"><div><span>目前最佳</span><b class="${cls(best && best.net)}">${best ? usd(best.net) : '—'}</b></div><div><span>報價來源</span><b class="${so === sn ? 'up' : 'dn'}">${so}/${sn} 正常</b></div>
     <div><span>本輪成交</span>${num(tm.round_trades)}</div><div><span>最新成交</span>${tm.last_trade ? hm(tm.last_trade) : '—'}</div></div></div>
   <div class="px tr${tr.up ? '' : ' stale'}" data-go="tr"><div class="flex"><div class="name"><b>TR</b>${NTR}<span class="cap">　5 分鐘盤模擬</span></div>${tr.up ? `<span class="tag gold">下一盤 <span data-end="${ne || ''}">—</span></span>` : '<span class="tag red">沒有回應</span>'}</div>
-    ${hp('命中', all.w, all.n)}
-    <div class="kv"><div><span>模擬損益</span><b class="${cls(all.pnl)}">${usd(all.pnl)}</b></div><div><span>盤口連線</span><b class="${liveOk === liveN && liveN ? 'up' : 'dn'}">${liveOk}/${liveN} 正常</b></div>
+    ${hp('對照組命中', all.w, all.n)}
+    <div class="kv"><div><span>對照組損益</span><b class="${cls(all.pnl)}">${usd(all.pnl)}</b></div><div><span>盤口連線</span><b class="${liveOk === liveN && liveN ? 'up' : 'dn'}">${liveOk}/${liveN} 正常</b></div>
     <div><span>已觀測</span>${num(all.windows)} 盤</div><div><span>每注</span>$${num((tr.rule || {}).stake_usd)}</div></div></div>
   <div class="px flex" style="font-size:12px" data-go="alert"><span><span class="led${reds ? ' bad' : yel ? ' warn' : ''}"></span>${S.alerts.length ? '警報 ' + S.alerts.length + ' 則' : '警報 0 則，一切正常'}</span><span class="mu">${S.alerts.length ? esc(S.alerts[0].text) : '停擺或斷線時這裡會亮紅燈'}</span></div>
   <div class="sec"><span>冒險日誌</span><span></span></div><div class="px feed">${feedRows(3)}</div>
@@ -275,13 +275,13 @@ function vTr() {
   $('view').innerHTML = `
   <div class="px tr${tr.up ? '' : ' stale'}"><div class="flex"><div class="name"><b>TR</b>${NTR}<span class="cap">　BKTO-TR 5 分鐘盤</span></div>${tr.up ? (tr.running ? '<span class="tag">運作中</span>' : '<span class="tag red">觀測器停了</span>') : '<span class="tag red">沒有回應</span>'}</div>
     <div class="flex" style="margin-top:8px"><div><div class="cap">本盤倒數</div><div class="big gd" data-end="${ne || ''}">—</div></div>
-    <div style="text-align:right;font-size:12px;color:var(--mute);line-height:1.5">規則：收盤前 ${num(rule.lead_s)} 秒<br>熱門邊 ≤ ${Math.round((rule.fav_max_price || 0) * 100)}¢ 就買冷門邊<br>每注 $${num(rule.stake_usd)}</div></div>
+    <div style="text-align:right;font-size:12px;color:var(--mute);line-height:1.5">主力：做法 A、做法 B<br>熱門邊 ≤ ${Math.round((rule.fav_max_price || 0) * 100)}¢ 算未鎖盤<br>每注 $${num(rule.stake_usd)}</div></div>
     <div class="bar" style="height:9px;margin-top:8px"><i class="fg" data-endbar="${ne || ''}" style="width:0"></i></div></div>
   <div class="sec"><span>現在盤口</span><span>左綠 漲 ／ 右紅 跌</span></div>
   <div class="px">${(tr.live || []).map(m => `<div class="mk"><span class="a">${esc(m.asset)}</span><div><div class="split"><i class="fu" style="width:${Math.round(m.up * 100)}%"></i><i class="fd" style="flex:1"></i></div>
     <div class="cap" style="margin-top:3px">${m.ws ? (m.lock ? '已鎖盤，不下注' : '未鎖盤，可下注') : '<span class="dn">盤口連線中斷</span>'}</div></div><span class="p up">${cent(m.up)}</span><span class="p dn">${cent(m.dn)}</span></div>`).join('') || '<div class="cap">目前沒有抓到盤口</div>'}</div>
   ${ledgerHtml(tr)}
-  <div class="sec"><span>規則一成績（收盤前 ${num(rule.lead_s)} 秒）</span><span>命中才算贏</span></div>
+  <div class="sec"><span>對照組（不篩選，收盤前 ${num(rule.lead_s)} 秒全下）</span><span>命中才算贏</span></div>
   <div class="px"><table><tr><th>幣</th><th>盤數</th><th>未鎖</th><th>下注</th><th>命中</th><th>損益</th></tr>${(tr.assets || []).map(a => `<tr${a.asset === 'all' ? ' class="sum"' : ''}><td>${a.asset === 'all' ? '合計' : esc(a.asset.toUpperCase())}</td><td>${num(a.windows)}</td><td>${num(a.unl)}</td><td>${num(a.n)}</td><td>${num(a.w)}</td><td class="${cls(a.pnl)}">${usd(a.pnl)}</td></tr>`).join('')}</table></div>
   <div class="sec"><span>最近 12 盤結果（左邊最新）</span><span>綠 漲 ／ 紅 跌</span></div>
   <div class="px" style="padding:7px 12px">${['BTC', 'ETH', 'SOL', 'XRP'].filter(k => (tr.hist || {})[k]).map(k => `<div class="hist"><span>${k}</span><span>${tr.hist[k].map(w => `<i class="${w ? 'fu' : 'fd'}"></i>`).join('')}</span></div>`).join('') || '<div class="cap">還沒有結果</div>'}</div>`;
