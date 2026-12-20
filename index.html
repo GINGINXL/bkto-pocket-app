@@ -6,10 +6,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#e9d3a4">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="BKTO POCKET">
+<meta name="apple-mobile-web-app-title" content="BKTO-HQ">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
-<title>BKTO POCKET</title>
+<title>BKTO-HQ</title>
 <script src="characters.js?v=3"></script>
 <script src="buildings.js?v=3"></script>
 <style>
@@ -120,10 +120,10 @@ tr.sum td{color:var(--gold)}
 </head>
 <body>
 <div id="app">
-  <div class="hd"><div class="t">BKTO POCKET</div><div class="s" id="conn"><span class="led off"></span>連線中…</div></div>
+  <div class="hd"><div class="t">BKTO-HQ<span class="cap" style="margin-left:8px">總部</span></div><div class="s" id="conn"><span class="led off"></span>連線中…</div></div>
   <main id="view"></main>
   <nav class="tabs" id="tabs"></nav>
-  <div id="pair" hidden><div class="px"><div class="name">輸入配對碼</div><div class="cap" style="margin-top:6px;line-height:1.5">第一次使用要配對一次。請在電腦上打開「BKTO POCKET」，把畫面上的配對碼貼到這裡。</div>
+  <div id="pair" hidden><div class="px"><div class="name">輸入配對碼</div><div class="cap" style="margin-top:6px;line-height:1.5">第一次使用要配對一次。請在電腦上打開「BKTO-HQ」，把畫面上的配對碼貼到這裡。</div>
     <input id="pk" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="配對碼"><button id="pb">配對</button></div></div>
 </div>
 
@@ -423,7 +423,7 @@ async function refresh() {
     if (!r.ok) throw new Error(r.status);
     S = await r.json(); OFF = S.now - Date.now() / 1000; lastOk = Date.now(); connErr = ''; pairing(false); render();
   } catch (e) {
-    connErr = APP ? '連不到 Mac（睡著或沒開）' : '連不到 BKTO POCKET';
+    connErr = APP ? '連不到 Mac（睡著或沒開）' : '連不到 BKTO-HQ';
     if (APP && Date.now() - lastFind > 60000) findEndpoint();          // the outside address changes when the tunnel restarts
   } finally { busy = false; if (!S) render(); tick(); }
 }
