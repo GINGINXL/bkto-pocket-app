@@ -95,6 +95,10 @@ tr.sum td{color:var(--gold)}
 .hp .bar{height:10px;margin:0}
 .stale{opacity:.55}
 .note{font-size:12px;color:var(--mute);margin:0 18px 14px;line-height:1.5}
+.seg{display:flex;gap:9px;margin:0 15px 12px;flex-wrap:wrap}
+.seg span{font-size:12px;padding:5px 9px;background:var(--panel);box-shadow:0 0 0 2px var(--line);cursor:pointer}
+.seg span.on{background:var(--gold);color:var(--tagink)}
+.seg i{font-style:normal;font-size:12px;color:var(--mute);align-self:center}
 #pair{position:absolute;inset:0;background:rgba(61,36,20,.82);display:flex;align-items:center;justify-content:center;padding:24px;z-index:5}
 #pair[hidden]{display:none}
 #pair .px{margin:0;width:100%;max-width:340px;padding:16px}
@@ -254,6 +258,18 @@ function vTm() {
   const sp = $('spk'), w = Math.floor((sp.clientWidth - 24) / 2); if (w > 20) spark(sp, w, 26, tm.spark);
 }
 
+let LG = {win: 4, lat: 'real'}; try { Object.assign(LG, JSON.parse(localStorage.getItem('bkp_lg') || '{}')); } catch (e) {}
+function ledgerHtml(tr) {
+  const L = tr.ledger || []; if (!L.length) return '';
+  const wins = [...new Set(L.map(g => g.win))].sort((a, b) => a - b); if (!wins.includes(LG.win)) LG.win = wins[0];
+  const lat = tr.ledger_lat || {}, pick = (way) => L.find(g => g.way === way && g.win === LG.win && g.lat === LG.lat);
+  const tile = (way, lab, sub) => { const g = pick(way); return g ? `<div class="tile"><div class="cap">${lab}</div><div class="cap">${sub}</div><div class="mid ${cls(g.pnl)}" style="margin:4px 0">${usd(g.pnl)}</div><div class="cap">${num(g.n)} 注 · 翻盤 ${num(g.w)} 次</div><div class="cap">投入 $${num(g.cost)} · 拿回 $${num(g.pay)}</div></div>` : `<div class="tile"><div class="cap">${lab}</div><div class="mu" style="font-size:16px">沒有資料</div></div>`; };
+  return `<div class="sec"><span>總賬（A、B 分開算 · 每注 $1 模擬）</span><span></span></div>
+  <div class="seg">${wins.map(w => `<span data-lw="${w}"${w === LG.win ? ' class="on"' : ''}>最後 ${w} 秒</span>`).join('')}</div>
+  <div class="seg"><i>延遲</i>${[['real', '保守'], ['fast', '樂觀']].map(([k, l]) => `<span data-ll="${k}"${k === LG.lat ? ' class="on"' : ''}>${lat[k] != null ? lat[k] + ' 秒 ' : ''}${l}</span>`).join('')}</div>
+  <div class="tiles" style="grid-template-columns:repeat(2,1fr)">${tile('A', '做法 A', 'K ≤' + num(tr.ledger_k) + ' 才下')}${tile('B', '做法 B', '鎖盤後鬆開就買')}</div>
+  <div class="note">三個秒數是同一批盤的不同設定，不能相加。每組目前只靠 1 到 2 次翻盤，還不能當成穩定獲利。</div>`;
+}
 function vTr() {
   const tr = S.tr, rule = tr.rule || {}, ne = nextEnd();
   $('view').innerHTML = `
@@ -264,7 +280,8 @@ function vTr() {
   <div class="sec"><span>現在盤口</span><span>左綠 漲 ／ 右紅 跌</span></div>
   <div class="px">${(tr.live || []).map(m => `<div class="mk"><span class="a">${esc(m.asset)}</span><div><div class="split"><i class="fu" style="width:${Math.round(m.up * 100)}%"></i><i class="fd" style="flex:1"></i></div>
     <div class="cap" style="margin-top:3px">${m.ws ? (m.lock ? '已鎖盤，不下注' : '未鎖盤，可下注') : '<span class="dn">盤口連線中斷</span>'}</div></div><span class="p up">${cent(m.up)}</span><span class="p dn">${cent(m.dn)}</span></div>`).join('') || '<div class="cap">目前沒有抓到盤口</div>'}</div>
-  <div class="sec"><span>模擬成績</span><span>命中才算贏</span></div>
+  ${ledgerHtml(tr)}
+  <div class="sec"><span>規則一成績（收盤前 ${num(rule.lead_s)} 秒）</span><span>命中才算贏</span></div>
   <div class="px"><table><tr><th>幣</th><th>盤數</th><th>未鎖</th><th>下注</th><th>命中</th><th>損益</th></tr>${(tr.assets || []).map(a => `<tr${a.asset === 'all' ? ' class="sum"' : ''}><td>${a.asset === 'all' ? '合計' : esc(a.asset.toUpperCase())}</td><td>${num(a.windows)}</td><td>${num(a.unl)}</td><td>${num(a.n)}</td><td>${num(a.w)}</td><td class="${cls(a.pnl)}">${usd(a.pnl)}</td></tr>`).join('')}</table></div>
   <div class="sec"><span>最近 12 盤結果（左邊最新）</span><span>綠 漲 ／ 紅 跌</span></div>
   <div class="px" style="padding:7px 12px">${['BTC', 'ETH', 'SOL', 'XRP'].filter(k => (tr.hist || {})[k]).map(k => `<div class="hist"><span>${k}</span><span>${tr.hist[k].map(w => `<i class="${w ? 'fu' : 'fd'}"></i>`).join('')}</span></div>`).join('') || '<div class="cap">還沒有結果</div>'}</div>`;
@@ -288,7 +305,9 @@ function render() {
   ({home: vHome, tm: vTm, tr: vTr, alert: vAlert})[tab]();
   tick();
 }
-$('view').addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g) { tab = g.dataset.go; $('view').scrollTop = 0; render(); } });
+$('view').addEventListener('click', (e) => { const s = e.target.closest('[data-lw],[data-ll]');
+  if (s) { if (s.dataset.lw) LG.win = +s.dataset.lw; else LG.lat = s.dataset.ll; try { localStorage.setItem('bkp_lg', JSON.stringify(LG)); } catch (x) {} const st = $('view').scrollTop; render(); $('view').scrollTop = st; return; }
+  const g = e.target.closest('[data-go]'); if (g) { tab = g.dataset.go; $('view').scrollTop = 0; render(); } });
 
 /* ---------- clock: countdowns and the connection line ---------- */
 function tick() {
