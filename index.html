@@ -14,7 +14,7 @@
 <script src="buildings.js"></script>
 <style>
 @font-face{font-family:Cubic;src:url(Cubic_11.woff2) format("woff2");font-display:swap}
-:root{--bg:#e9d3a4;--panel:#f7e9c6;--line:#6b4226;--edge:#3d2414;--ink:#3d2414;--mute:#8a6a48;--up:#2c8a4b;--dn:#c8352f;--gold:#b5651d;--cy:#2f6fb0;--tagink:#fff6dc;--warn:#c98a12}
+:root{--bg:#e9d3a4;--panel:#f7e9c6;--line:#6b4226;--edge:#3d2414;--ink:#3d2414;--mute:#8a6a48;--up:#2c8a4b;--dn:#c8352f;--gold:#b5651d;--cy:#2f6fb0;--tl:#1f7f86;--tagink:#fff6dc;--warn:#c98a12}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:#3d2414;overscroll-behavior:none}
 body{font-family:Cubic,ui-monospace,Menlo,monospace;color:var(--ink);font-size:16px;line-height:1.25;-webkit-font-smoothing:none;-webkit-text-size-adjust:100%}
@@ -48,7 +48,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 0 18px}
 .kv span{color:var(--mute);font-size:12px;align-self:center}
 .scene{position:relative;margin:0 15px 16px;overflow:hidden}
 .scene canvas.bg{width:100%;height:auto}
-.scene .ch{position:absolute;width:17.78%;height:auto;animation:bob 1.2s steps(1) infinite}
+.scene .ch{position:absolute;width:26.667%;height:auto;animation:bob 1.2s steps(1) infinite}
 .scene .ch.r{animation-delay:.6s}
 .scene .ch.off{filter:grayscale(1) brightness(.75);animation:none}
 @keyframes bob{0%,49%{transform:translateY(0)}50%,100%{transform:translateY(-.9%)}}
@@ -60,7 +60,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 0 18px}
 .feed>div:first-child{border-top:0}
 .feed .w{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .feed .w.wrap{white-space:normal;font-size:16px}
-.tabs{flex:none;background:#8a5a3a;box-shadow:0 -3px 0 #3d2414;display:grid;grid-template-columns:repeat(4,1fr);padding:9px 0 calc(env(safe-area-inset-bottom) + 8px)}
+.tabs{flex:none;background:#8a5a3a;box-shadow:0 -3px 0 #3d2414;display:grid;grid-template-columns:repeat(3,1fr);padding:9px 0 calc(env(safe-area-inset-bottom) + 8px)}
 .tabs button{all:unset;display:block;text-align:center;font-size:12px;color:#e9d3a4;min-height:46px;cursor:pointer;position:relative}
 .tabs canvas{width:24px;height:24px;margin:0 auto 4px;opacity:.6}
 .tabs .on{color:#fff04a} .tabs .on canvas{opacity:1}
@@ -99,6 +99,18 @@ tr.sum td{color:var(--gold)}
 .seg span{font-size:12px;padding:5px 9px;background:var(--panel);box-shadow:0 0 0 2px var(--line);cursor:pointer}
 .seg span.on{background:var(--gold);color:var(--tagink)}
 .seg i{font-style:normal;font-size:12px;color:var(--mute);align-self:center}
+.sp .name b{background:var(--tl)} .tag.tl{background:var(--tl);color:var(--tagink)}
+.ptabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 15px;padding:3px 3px 0}
+.ptab{display:flex;align-items:center;gap:6px;padding:6px 6px 8px;font-size:12px;line-height:1.3;background:#d9bf8c;box-shadow:0 0 0 3px var(--line);color:var(--mute);position:relative;top:3px;cursor:pointer;min-height:46px}
+.ptab.on{background:var(--panel);color:var(--ink);z-index:2;padding-bottom:11px}
+.ptab.on::after{content:'';position:absolute;left:0;right:0;bottom:-3px;height:3px;background:var(--panel)}
+.ptab canvas{flex:none;width:30px;height:30px}
+.ptab:not(.on) canvas{opacity:.6}
+.ptab .led{margin-top:3px}
+.ptabs.solo{margin-bottom:16px}
+.ptabs.solo .ptab{top:0}.ptabs.solo .ptab.on{padding-bottom:8px}.ptabs.solo .ptab.on::after{display:none}
+.plate.one{left:8px;font-size:16px;padding:2px 10px}
+.bub.one{left:6%;top:70%}
 #pair{position:absolute;inset:0;background:rgba(61,36,20,.82);display:flex;align-items:center;justify-content:center;padding:24px;z-index:5}
 #pair[hidden]{display:none}
 #pair .px{margin:0;width:100%;max-width:340px;padding:16px}
@@ -119,9 +131,14 @@ tr.sum td{color:var(--gold)}
 'use strict';
 const REPO = 'GINGINXL/bkto-pocket-app';
 const APP = location.hostname.endsWith('github.io');      // phone-app mode: static page, finds the Mac through endpoint.json
-const NTM = '時神', NTR = '逆轉攤主';
+const NTM = '時神', NTR = '逆轉攤主', NSP = '價差獵人';
 let API = '', TOK = '', S = null, OFF = 0, lastOk = 0, lastFind = 0, tab = 'home', connErr = '';
-if (['tm', 'tr', 'alert'].includes(location.hash.slice(1))) tab = location.hash.slice(1);
+let who = 'tm'; try { who = localStorage.getItem('bkp_who') || 'tm'; } catch (e) {}
+(function () {                                             // #sp = that character's detail, #home-sp = home on that character, #alert
+  const h = location.hash.slice(1), m = h.match(/^(home-)?(tm|tr|sp)$/);
+  if (m) { who = m[2]; tab = m[1] ? 'home' : 'detail'; } else if (h === 'alert') tab = 'alert';
+})();
+if (!['tm', 'tr', 'sp'].includes(who)) who = 'tm';
 (function () {
   const k = new URLSearchParams(location.search).get('k');
   try { if (k) localStorage.setItem('bkp_k', k); TOK = k || localStorage.getItem('bkp_k') || ''; } catch (e) { TOK = k || ''; }
@@ -143,10 +160,9 @@ function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.h
 function sprite(ctx, map, col) { ctx.fillStyle = col; map.forEach((r, j) => [...r].forEach((c, i) => { if (c === '1') ctx.fillRect(i, j, 1, 1); })); }
 const ICON = {
   home: ["...11...", "..1111..", ".111111.", "11111111", ".1....1.", ".1.11.1.", ".1.11.1.", ".111111."],
-  tm: ["..1111..", ".1....1.", "1..1...1", "1..1...1", "1..111.1", "1......1", ".1....1.", "..1111.."],
-  tr: ["11111111", "1......1", "1.1..1.1", "1......1", "1......1", "1.1..1.1", "1......1", "11111111"],
+  detail: ["........", "11.11111", "........", "11.11111", "........", "11.11111", "........", "11.11111"],
   alert: ["...11...", "..1111..", ".111111.", ".111111.", ".111111.", "11111111", "........", "...11..."]};
-const TABS = [['home', '總覽'], ['tm', NTM], ['tr', NTR], ['alert', '警報']];
+const TABS = [['home', '主頁'], ['detail', '明細'], ['alert', '警報']];
 function drawTabs() {
   const el = $('tabs'); el.innerHTML = '';
   const reds = S ? S.alerts.filter(a => a.level === 'red').length : 0, all = S ? S.alerts.length : 0;
@@ -159,33 +175,54 @@ function drawTabs() {
   });
 }
 
-/* ---------- village scene (built once) ---------- */
-let SCENE = null;
-function buildScene() {
-  const W = 180, H = 122, c = mk(W, H), g = c.getContext('2d'); const R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
-  R(0, 0, W, 22, '#6fbdf0'); R(0, 22, W, 20, '#93d2f6'); R(0, 42, W, 30, '#c2e8fb');
-  for (let x = 0; x < W; x += 2) { R(x, 21 + (x / 2 % 2), 1, 1, '#93d2f6'); R(x, 41 + (x / 2 % 2), 1, 1, '#c2e8fb'); }
-  R(84, 6, 10, 10, '#fff6c8'); R(86, 4, 6, 14, '#fff6c8'); R(82, 8, 14, 6, '#fff6c8');
-  [[4, 24], [150, 34], [96, 26]].forEach(([x, y]) => { R(x, y + 3, 20, 5, '#fff'); R(x + 4, y, 9, 4, '#fff'); R(x + 11, y + 1, 6, 3, '#fff'); R(x, y + 7, 20, 1, '#d6eefb'); });
-  for (let x = 0; x < W; x++) { const h = Math.round(9 + 7 * Math.sin(x / 17) + 4 * Math.sin(x / 7 + 1)); R(x, 74 - h, 1, h + 6, '#7cc97a'); }
-  for (let x = 0; x < W; x++) { const h = Math.round(5 + 4 * Math.sin(x / 11 + 2)); R(x, 76 - h, 1, h + 4, '#5fb469'); }
-  R(0, 76, W, H - 76, '#58a55c');
-  for (let i = 0; i < 70; i++) { const x = (i * 37) % W, y = 78 + (i * 23) % 42; R(x, y, 2, 1, '#4a9150'); R(x + 1, y - 1, 1, 1, '#6cc070'); }
-  R(87, 70, 6, 24, '#6b4226'); R(80, 50, 20, 20, '#2c8a4b'); R(77, 55, 26, 11, '#2c8a4b'); R(82, 47, 16, 5, '#3aa35c'); R(80, 53, 7, 6, '#3aa35c'); R(93, 60, 7, 6, '#236e3b');
-  R(84, 58, 2, 2, '#c8352f'); R(95, 54, 2, 2, '#c8352f'); R(89, 65, 2, 2, '#c8352f');
-  R(0, 104, W, 12, '#e6c98c'); R(0, 116, W, 1, '#c9a868'); R(0, 103, W, 1, '#f1dba6'); R(36, 95, 16, 9, '#e6c98c'); R(126, 95, 16, 9, '#e6c98c');
-  for (let i = 0; i < 26; i++) R((i * 31) % W, 105 + (i * 7) % 10, 2, 1, '#c9a868');
-  [[8, 118], [70, 119], [112, 118], [168, 119], [92, 100]].forEach(([x, y], i) => { R(x, y, 2, 2, i % 2 ? '#fff04a' : '#ff8fb0'); R(x, y + 2, 1, 2, '#2c8a4b'); });
-  const B = window.BKTO_BUILDINGS, C = window.BKTO_CHARS;
-  g.globalAlpha = .22; R(4, 94, 80, 3, '#000'); R(96, 94, 80, 3, '#000'); g.globalAlpha = 1;
-  g.drawImage(B.render('ta', 1), 2, 18); g.drawImage(B.render('rd', 1), 94, 18);
-  g.globalAlpha = .25; R(56, 112, 22, 3, '#000'); R(102, 112, 22, 3, '#000'); g.globalAlpha = 1;
+/* ---------- cast, top tabs and one scene per character (each built once) ---------- */
+const CAST = {tm: {name: NTM, tag: 'TM', ch: 't1', bd: 'ta', place: '神殿'}, tr: {name: NTR, tag: 'TR', ch: 'r1', bd: 'rd', place: '賭場'}, sp: {name: NSP, tag: 'SP', ch: 'h4', bd: 'hb', place: '公會'}};
+const SKY = {
+  tm: {s: ['#6fbdf0', '#93d2f6', '#c2e8fb'], h1: '#7cc97a', h2: '#5fb469', g: '#58a55c', g2: '#4a9150', g3: '#6cc070', p: '#e6c98c', p2: '#c9a868', orb: '#fff6c8', star: 0},
+  tr: {s: ['#2b2356', '#6a3777', '#e07a5f'], h1: '#3f7a55', h2: '#2f6646', g: '#2f6b45', g2: '#255639', g3: '#3f8556', p: '#c9a56e', p2: '#a5834f', orb: '#fff3c4', star: 1},
+  sp: {s: ['#2f8f9a', '#7fd0c8', '#fbe3b0'], h1: '#6fbf8a', h2: '#4fa678', g: '#4a9d6a', g2: '#3d8558', g3: '#63b582', p: '#ead7a4', p2: '#cbb27a', orb: '#fff6c8', star: 0}};
+const SCN = {}, HEADS = {};
+function setWho(k) { who = k; try { localStorage.setItem('bkp_who', k); } catch (e) {} }
+function ledOf(k) {
+  const o = S[k] || {}, al = S.alerts.filter(a => a.who === k);
+  return !o.up || al.some(a => a.level === 'red') ? 'bad' : al.length ? 'warn' : '';
+}
+function head(k) {
+  if (!HEADS[k]) HEADS[k] = window.BKTO_CHARS.render(CAST[k].ch, 1);
+  const c = mk(20, 20); c.getContext('2d').drawImage(HEADS[k], 6, 3, 20, 20, 0, 0, 20, 20); return c;
+}
+function ptabs(solo) {
+  const t = document.createElement('div'); t.className = 'ptabs' + (solo ? ' solo' : '');
+  Object.keys(CAST).forEach(k => {
+    const b = document.createElement('div'); b.className = 'ptab' + (k === who ? ' on' : ''); b.dataset.who = k;
+    b.append(head(k)); b.insertAdjacentHTML('beforeend', `<span>${CAST[k].name}<br><span class="led ${ledOf(k)}"></span></span>`); t.append(b);
+  });
+  return t;
+}
+function sceneOf(k) {
+  if (SCN[k]) return SCN[k];
+  const W = 120, H = 96, c = mk(W, H), g = c.getContext('2d'), q = SKY[k], R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), w, h); };
+  R(0, 0, W, 18, q.s[0]); R(0, 18, W, 16, q.s[1]); R(0, 34, W, 26, q.s[2]);
+  for (let x = 0; x < W; x += 2) { R(x, 17 + (x / 2 % 2), 1, 1, q.s[1]); R(x, 33 + (x / 2 % 2), 1, 1, q.s[2]); }
+  if (q.star) for (let i = 0; i < 22; i++) R((i * 47) % W, (i * 13) % 24, 1, 1, '#fff6dc');
+  R(W - 22, 5, 8, 8, q.orb); R(W - 20, 3, 4, 12, q.orb); R(W - 24, 7, 12, 4, q.orb);
+  if (!q.star) [[4, 10], [W - 52, 22]].forEach(([x, y]) => { R(x, y + 3, 18, 4, '#fff'); R(x + 4, y, 8, 4, '#fff'); R(x + 10, y + 1, 5, 3, '#fff'); });
+  for (let x = 0; x < W; x++) { const h = Math.round(8 + 6 * Math.sin(x / 17) + 3 * Math.sin(x / 7 + 1)); R(x, 60 - h, 1, h + 6, q.h1); }
+  for (let x = 0; x < W; x++) { const h = Math.round(4 + 3 * Math.sin(x / 11 + 2)); R(x, 62 - h, 1, h + 4, q.h2); }
+  R(0, 62, W, H - 62, q.g);
+  for (let i = 0; i < 50; i++) { const x = (i * 37) % W, y = 64 + (i * 23) % 30; R(x, y, 2, 1, q.g2); R(x + 1, y - 1, 1, 1, q.g3); }
+  const bx = Math.round((W - 84) / 2);
+  for (let y = 80; y < H; y++) { const w = 18 + (y - 80) * 2; R(W / 2 - w / 2, y, w, 1, q.p); }
+  for (let i = 0; i < 10; i++) R(W / 2 - 10 + (i * 7) % 22, 82 + (i * 5) % 12, 2, 1, q.p2);
+  g.globalAlpha = .22; R(bx + 2, 79, 80, 3, '#000'); g.globalAlpha = 1;
+  g.drawImage(window.BKTO_BUILDINGS.render(CAST[k].bd, 1), bx, 3);
+  g.globalAlpha = .25; R(bx + 54, 93, 22, 3, '#000'); g.globalAlpha = 1;
   c.className = 'bg';
   const el = document.createElement('div'); el.className = 'scene'; el.append(c);
-  const put = (id, x, y, k) => { const s = C.render(id, 1); s.style.cssText = ''; s.className = 'ch ' + k; s.style.left = (x / W * 100) + '%'; s.style.top = (y / H * 100) + '%'; el.append(s); return s; };
-  const tm = put('t1', 51, 75, 'l'), tr = put('r1', 97, 75, 'r');
-  el.insertAdjacentHTML('beforeend', `<span class="plate" style="left:8px" id="plTm"></span><span class="plate" style="right:8px" id="plTr"></span><span class="bub" style="left:2%" id="buTm"></span><span class="bub" style="right:2%" id="buTr"></span>`);
-  SCENE = {el, tm, tr};
+  const ch = window.BKTO_CHARS.render(CAST[k].ch, 1); ch.style.cssText = ''; ch.className = 'ch';
+  ch.style.left = ((bx + 49) / W * 100) + '%'; ch.style.top = (56 / H * 100) + '%'; el.append(ch);
+  el.insertAdjacentHTML('beforeend', `<span class="plate one">${CAST[k].name}的${CAST[k].place}</span><span class="bub one"></span>`);
+  return (SCN[k] = {el, ch, bub: el.querySelector('.bub')});
 }
 function spark(el, w, h, a) {
   if (!a || a.length < 2) return;
@@ -201,37 +238,46 @@ const runTag = (o, okText) => o.up ? `<span class="tag">${okText}</span>` : `<sp
 const trAll = () => (S.tr.assets || []).find(a => a.asset === 'all') || {};
 const nextEnd = () => { const l = (S.tr.live || []).map(m => m.end); return l.length ? Math.min(...l) : null; };
 const srcOk = () => { const v = Object.values(S.tm.status || {}); return [v.filter(x => x === '正常').length, v.length]; };
-function feedRows(n) {
-  const rows = [];
-  (S.tr.log || []).slice(-2).reverse().forEach(l => { const m = l.match(/^(\S+) resolved (\w+)-.* (\w+)$/);
-    rows.push(`<div><span class="mu">${m ? m[1] : ''}</span><span class="tag gold">TR</span><span class="w">${m ? m[2].toUpperCase() + ' 結算：' + (m[3] === 'Up' ? '漲' : '跌') : esc(l)}</span></div>`); });
-  (S.tm.recent || []).slice(0, n).forEach(r => rows.push(`<div><span class="mu">${esc(r.time)}</span><span class="tag cy">TM</span><span class="w">${esc(String(r.strategy).replace(/\(.*?\)/, ''))}　${esc(r.side)}</span><span class="${cls(r.net)}">${usd(r.net)}</span></div>`));
-  return rows.length ? rows.join('') : '<div><span class="w mu">還沒有動態</span></div>';
-}
-
-function vHome() {
-  const tm = S.tm, tr = S.tr, all = trAll(), [so, sn] = srcOk(), best = (tm.top || [])[0], v = $('view');
-  if (!SCENE) buildScene();
-  if (!v.contains(SCENE.el)) { v.innerHTML = '<div id="hb"></div>'; v.prepend(SCENE.el); }      // keep the scene mounted so its animation does not restart
-  SCENE.tm.classList.toggle('off', !tm.up); SCENE.tr.classList.toggle('off', !tr.up);
-  $('plTm').innerHTML = `${NTM}的神殿`; $('plTr').innerHTML = `${NTR}的賭場`;
-  const bt = $('buTm'), br = $('buTr');
-  bt.className = 'bub' + (tm.up ? '' : ' bad'); bt.textContent = tm.up ? `${num(tm.n_win)} 組賺錢中` : '沒有回應！';
-  br.className = 'bub' + (tr.up ? '' : ' bad'); br.textContent = tr.up ? `${num(all.n)} 注 ${num(all.w)} 中${all.w ? '！' : '…'}` : '沒有回應！';
-  const liveOk = (tr.live || []).filter(m => m.ws).length, liveN = (tr.live || []).length, ne = nextEnd();
-  const reds = S.alerts.filter(a => a.level === 'red').length, yel = S.alerts.length - reds;
-  $('hb').innerHTML = `
-  <div class="px tm${tm.up ? '' : ' stale'}" data-go="tm"><div class="flex"><div class="name"><b>TM</b>${NTM}<span class="cap">　時間差模擬</span></div>${runTag(tm, '運作 ' + num(tm.run_min) + ' 分')}</div>
+const twd = (x) => x == null ? '—' : (x < 0 ? '-' : x > 0 ? '+' : '') + 'NT$' + Math.abs(Math.round(x)).toLocaleString('en-US');
+const spNet = () => { const st = S.sp.stats || {}; return st.equity == null ? null : st.equity - st.initial; };
+const SAY = {
+  tm: () => `${num(S.tm.n_win)} 組賺錢中`,
+  tr: () => { const a = trAll(); return `${num(a.n)} 注 ${num(a.w)} 中${a.w ? '！' : '…'}`; },
+  sp: () => { const sp = S.sp, n = (sp.stats || {}).npos; return n ? `抱著 ${num(n)} 組` : sp.market_open ? `盯著 ${num(sp.screened)} 檔` : '休市中，只看不下'; }};
+const CARD = {
+  tm: () => { const tm = S.tm, [so, sn] = srcOk(), best = (tm.top || [])[0];
+    return `<div class="px tm${tm.up ? '' : ' stale'}" data-go="detail"><div class="flex"><div class="name"><b>TM</b>${NTM}<span class="cap">　時間差模擬</span></div>${runTag(tm, '運作 ' + num(tm.run_min) + ' 分')}</div>
     ${hp('賺錢策略', tm.n_win, tm.n_ok)}
     <div class="kv"><div><span>目前最佳</span><b class="${cls(best && best.net)}">${best ? usd(best.net) : '—'}</b></div><div><span>報價來源</span><b class="${so === sn ? 'up' : 'dn'}">${so}/${sn} 正常</b></div>
-    <div><span>本輪成交</span>${num(tm.round_trades)}</div><div><span>最新成交</span>${tm.last_trade ? hm(tm.last_trade) : '—'}</div></div></div>
-  <div class="px tr${tr.up ? '' : ' stale'}" data-go="tr"><div class="flex"><div class="name"><b>TR</b>${NTR}<span class="cap">　5 分鐘盤模擬</span></div>${tr.up ? `<span class="tag gold">下一盤 <span data-end="${ne || ''}">—</span></span>` : '<span class="tag red">沒有回應</span>'}</div>
+    <div><span>本輪成交</span>${num(tm.round_trades)}</div><div><span>最新成交</span>${tm.last_trade ? hm(tm.last_trade) : '—'}</div></div></div>`; },
+  tr: () => { const tr = S.tr, all = trAll(), liveOk = (tr.live || []).filter(m => m.ws).length, liveN = (tr.live || []).length, ne = nextEnd();
+    return `<div class="px tr${tr.up ? '' : ' stale'}" data-go="detail"><div class="flex"><div class="name"><b>TR</b>${NTR}<span class="cap">　5 分鐘盤模擬</span></div>${tr.up ? `<span class="tag gold">下一盤 <span data-end="${ne || ''}">—</span></span>` : '<span class="tag red">沒有回應</span>'}</div>
     ${hp('對照組命中', all.w, all.n)}
     <div class="kv"><div><span>對照組損益</span><b class="${cls(all.pnl)}">${usd(all.pnl)}</b></div><div><span>盤口連線</span><b class="${liveOk === liveN && liveN ? 'up' : 'dn'}">${liveOk}/${liveN} 正常</b></div>
-    <div><span>已觀測</span>${num(all.windows)} 盤</div><div><span>每注</span>$${num((tr.rule || {}).stake_usd)}</div></div></div>
-  <div class="px flex" style="font-size:12px" data-go="alert"><span><span class="led${reds ? ' bad' : yel ? ' warn' : ''}"></span>${S.alerts.length ? '警報 ' + S.alerts.length + ' 則' : '警報 0 則，一切正常'}</span><span class="mu">${S.alerts.length ? esc(S.alerts[0].text) : '停擺或斷線時這裡會亮紅燈'}</span></div>
-  <div class="sec"><span>冒險日誌</span><span></span></div><div class="px feed">${feedRows(3)}</div>
-  <div class="note">兩個程式都只是模擬，不下真單。這個 App 只能看，不能操作。</div>`;
+    <div><span>已觀測</span>${num(all.windows)} 盤</div><div><span>每注</span>$${num((tr.rule || {}).stake_usd)}</div></div></div>`; },
+  sp: () => { const sp = S.sp, st = sp.stats || {}, net = spNet();
+    return `<div class="px sp${sp.up ? '' : ' stale'}" data-go="detail"><div class="flex"><div class="name"><b>SP</b>${NSP}<span class="cap">　台股期現貨價差</span></div>${spTag(sp)}</div>
+    ${hp('雷達符合', sp.radar_ok, sp.radar_n)}
+    <div class="kv"><div><span>累計損益</span><b class="${cls(net)}">${twd(net)}</b></div><div><span>今日損益</span><b class="${cls(st.today)}">${twd(st.today)}</b></div>
+    <div><span>持倉</span>${num(st.npos)}/${num(sp.max_pos)} 組</div><div><span>最後掃描</span>${sp.last_scan ? hm(sp.last_scan) : '—'}</div></div></div>`; }};
+const spTag = (sp) => !sp.up ? '<span class="tag red">沒有回應</span>' : sp.market_open ? '<span class="tag">交易中</span>' : '<span class="tag grey">休市中</span>';
+const FEED = {
+  tm: () => (S.tm.recent || []).slice(0, 4).map(r => `<div><span class="mu">${esc(r.time)}</span><span class="w">${esc(String(r.strategy).replace(/\(.*?\)/, ''))}　${esc(r.side)}</span><span class="${cls(r.net)}">${usd(r.net)}</span></div>`).join(''),
+  tr: () => (S.tr.results || []).slice(0, 4).map(r => `<div><span class="mu">${r.end ? hm(r.end) : ''}</span><span class="w">${esc(r.asset)} 這一盤結算</span><span class="${r.up ? 'up' : 'dn'}">${r.up ? '漲' : '跌'}</span></div>`).join(''),
+  sp: () => (S.sp.attempts || []).slice(0, 4).map(a => `<div><span class="mu">${a.t ? md(a.t) : ''}</span><span class="w">${esc(a.name)}　${esc(a.result)}</span><span class="${cls(a.pnl)}">${a.pnl ? twd(a.pnl) : ''}</span></div>`).join('')};
+
+function vHome() {
+  const v = $('view'), sc = sceneOf(who), o = S[who] || {};
+  if (!$('hb')) v.innerHTML = '<div id="pt"></div><div id="sc"></div><div id="hb"></div>';
+  $('pt').replaceChildren(ptabs());
+  if ($('sc').firstChild !== sc.el) $('sc').replaceChildren(sc.el);          // keep the scene mounted so its animation does not restart
+  sc.ch.classList.toggle('off', !o.up);
+  sc.bub.className = 'bub one' + (o.up ? '' : ' bad'); sc.bub.textContent = o.up ? SAY[who]() : '沒有回應！';
+  const al = S.alerts.filter(a => a.who === who), reds = al.filter(a => a.level === 'red').length, others = S.alerts.length - al.length, nm = CAST[who].name;
+  $('hb').innerHTML = CARD[who]() + `
+  <div class="px flex" style="font-size:12px" data-go="alert"><span style="white-space:nowrap"><span class="led${reds ? ' bad' : al.length ? ' warn' : ''}"></span>${al.length ? nm + '的警報 ' + al.length + ' 則' : nm + '沒有警報'}</span><span class="mu" style="text-align:right">${al.length ? esc(al[0].text) : others ? '其他人有 ' + others + ' 則，看上面的燈號' : '停擺或斷線時這裡會亮紅燈'}</span></div>
+  <div class="sec"><span>${nm}的日誌</span><span data-go="detail">看明細 ›</span></div><div class="px feed">${FEED[who]() || '<div><span class="w mu">還沒有動態</span></div>'}</div>
+  <div class="note">三個程式都只是模擬，不下真單。這個 App 只能看，不能操作。</div>`;
 }
 
 function vTm() {
@@ -287,26 +333,56 @@ function vTr() {
   <div class="px" style="padding:7px 12px">${['BTC', 'ETH', 'SOL', 'XRP'].filter(k => (tr.hist || {})[k]).map(k => `<div class="hist"><span>${k}</span><span>${tr.hist[k].map(w => `<i class="${w ? 'fu' : 'fd'}"></i>`).join('')}</span></div>`).join('') || '<div class="cap">還沒有結果</div>'}</div>`;
 }
 
+function vSp() {
+  const sp = S.sp, st = sp.stats || {}, net = spNet(), warm = sp.market_open && sp.warm_need && sp.warm < sp.warm_need;
+  const row = (lab, a, b, c, v, vc) => `<div class="rk"><span class="n">${lab}</span><div><div class="w">${a}</div><div class="cap">${b}</div>${c ? `<div class="cap">${c}</div>` : ''}</div><div class="v ${vc}">${v}</div></div>`;
+  $('view').innerHTML = `
+  <div class="px sp${sp.up ? '' : ' stale'}"><div class="flex"><div class="name"><b>SP</b>${NSP}<span class="cap">　BKTO-SP</span></div>${spTag(sp)}</div>
+    ${hp('雷達符合', sp.radar_ok, sp.radar_n)}
+    <div class="cap" style="margin-top:6px;line-height:1.5">${esc(sp.engine || '')}<br>${num(sp.universe)} 檔可做，${num(sp.screened)} 檔進雷達 · 每 ${num(sp.scan_sec)} 秒掃一次 · 最後掃描 ${sp.last_scan ? hm(sp.last_scan) : '—'}${warm ? `<br>今天的中位數還在累積（${num(sp.warm)}/${num(sp.warm_need)}）` : ''}</div></div>
+  <div class="tiles" style="grid-template-columns:repeat(3,1fr)">
+    <div class="tile"><div class="cap">累計損益</div><div class="v ${cls(net)}" style="font-size:16px">${twd(net)}</div></div>
+    <div class="tile"><div class="cap">今日損益</div><div class="v ${cls(st.today)}" style="font-size:16px">${twd(st.today)}</div></div>
+    <div class="tile"><div class="cap">未實現</div><div class="v ${cls(st.unreal)}" style="font-size:16px">${twd(st.unreal)}</div></div>
+    <div class="tile"><div class="cap">持倉</div><div class="v">${num(st.npos)}<span class="cap"> / ${num(sp.max_pos)} 組</span></div></div>
+    <div class="tile"><div class="cap">搶到 / 出手</div><div class="v">${num(st.fills)}<span class="cap"> / ${num(st.tries)}</span></div></div>
+    <div class="tile"><div class="cap">單腳失敗</div><div class="v ${st.legfails ? 'dn' : ''}">${num(st.legfails)}<span class="cap"> 次</span></div></div></div>
+  <div class="sec"><span>三種玩法（分開記帳）</span><span></span></div>
+  <div class="tiles" style="grid-template-columns:repeat(3,1fr)">${(sp.per || []).map(p => `<div class="tile"><div class="cap">${esc(p.name)}</div><div class="${p.enabled ? cls(p.total) : 'mu'}" style="font-size:16px;margin:3px 0">${p.enabled ? twd(p.total) : '已關閉'}</div><div class="cap">平倉 ${num(p.closed)} · 贏 ${num(p.wins)}</div><div class="cap">持倉 ${num(p.open)}</div></div>`).join('')}</div>
+  <div class="sec"><span>雷達：預估淨利最高 ${(sp.radar || []).length} 檔</span><span>${num(sp.radar_ok)}/${num(sp.radar_n)} 符合</span></div>
+  <div class="px">${(sp.radar || []).map((r, i) => row(i + 1, esc(r.name) + ' ' + esc(r.code), `${esc(r.strat)} · 價差 ${r.basis == null ? '—' : r.basis + '%'}`, `<span class="${r.ok ? 'up' : ''}">${esc(r.verdict)}</span>`, twd(r.net), cls(r.net))).join('') || '<div class="cap">雷達上沒有東西</div>'}</div>
+  <div class="sec"><span>持倉</span><span>${num(st.npos)} 組</span></div>
+  <div class="px">${(sp.positions || []).map((p, i) => row(i + 1, esc(p.name) + ' ' + esc(p.code), `${esc(p.strat)} · 進場價差 ${p.basis_in == null ? '—' : p.basis_in.toFixed(2) + '%'} → 現在 ${p.basis_now == null ? '—' : p.basis_now.toFixed(2) + '%'}`, `預期 ${twd(p.exp)} · 到期 ${esc(p.expiry || '—')}`, twd(p.mark), cls(p.mark))).join('') || '<div class="cap">目前空手</div>'}</div>
+  <div class="sec"><span>最近平倉</span><span>共 ${num(st.trades)} 筆 · 贏 ${num(st.wins)}</span></div>
+  <div class="px feed">${(sp.closed || []).map(p => `<div><span class="mu">${p.t ? md(p.t) : ''}</span><span class="w">${esc(p.name)}　${esc(p.strat)}　${esc(p.reason || '')}</span><span class="${cls(p.net)}">${twd(p.net)}</span></div>`).join('') || '<div><span class="w mu">還沒有平倉紀錄</span></div>'}</div>
+  <div class="sec"><span>最近出手</span><span></span></div>
+  <div class="px feed">${FEED.sp() || '<div><span class="w mu">還沒有出手紀錄</span></div>'}</div>
+  <div class="note">金額是新台幣，模擬本金 ${twd(st.initial).replace('+', '')}。只在台股交易時段（09:00–13:25）出手，休市時只看不下。</div>`;
+}
+
+function vDetail() { ({tm: vTm, tr: vTr, sp: vSp})[who](); $('view').prepend(ptabs(true)); }
+
 function vAlert() {
-  const lv = {red: ['red', '紅燈'], yellow: ['warn', '黃燈'], ok: ['', '解除']}, who = {tm: NTM, tr: NTR};
+  const lv = {red: ['red', '紅燈'], yellow: ['warn', '黃燈'], ok: ['', '解除']};
   $('view').innerHTML = `
   <div class="sec"><span>現在的狀況</span><span></span></div>
   <div class="px feed">${S.alerts.length ? S.alerts.map(a => `<div><span class="tag ${lv[a.level][0]}">${lv[a.level][1]}</span><span class="w wrap">${esc(a.text)}${a.since ? '（最新一筆 ' + hm(a.since) + '）' : ''}</span></div>`).join('') : '<div><span class="led"></span><span class="w wrap">一切正常，沒有警報</span></div>'}</div>
   <div class="sec"><span>紀錄（最新在上）</span><span></span></div>
   <div class="px feed">${S.history.length ? S.history.map(h => `<div><span class="mu">${md(h.t)}</span><span class="tag ${h.what === '解除' ? '' : lv[h.level][0]}">${h.what}</span><span class="w wrap" style="font-size:12px">${esc(h.text)}</span></div>`).join('') : '<div><span class="w mu">還沒有紀錄</span></div>'}</div>
   <div class="sec"><span>會亮燈的情況</span><span></span></div>
-  <div class="px" style="font-size:12px;line-height:1.7"><span class="tag red">紅燈</span>　${NTM}或${NTR}沒有回應；報價來源異常；觀測器停了<br><span class="tag warn">黃燈</span>　${NTM}超過 30 分鐘沒有新成交；盤口連線中斷</div>
+  <div class="px" style="font-size:12px;line-height:1.7"><span class="tag red">紅燈</span>　${NTM}、${NTR}或${NSP}沒有回應；報價來源異常；觀測器停了；${NSP}開盤中超過 3 分鐘沒掃描<br><span class="tag warn">黃燈</span>　${NTM}超過 30 分鐘沒有新成交；盤口連線中斷；${NSP}回報錯誤</div>
   <div class="note">警報只會顯示在這個 App 裡，不會推播通知。電腦睡著或關機時，這裡會顯示連不到 Mac。</div>`;
 }
 
 function render() {
   drawTabs();
   if (!S) { $('view').innerHTML = `<div class="note" style="margin-top:30px">${esc(connErr || '讀取中…')}</div>`; return; }
-  ({home: vHome, tm: vTm, tr: vTr, alert: vAlert})[tab]();
+  ({home: vHome, detail: vDetail, alert: vAlert})[tab]();
   tick();
 }
 $('view').addEventListener('click', (e) => { const s = e.target.closest('[data-lw],[data-ll]');
   if (s) { if (s.dataset.lw) LG.win = +s.dataset.lw; else LG.lat = s.dataset.ll; try { localStorage.setItem('bkp_lg', JSON.stringify(LG)); } catch (x) {} const st = $('view').scrollTop; render(); $('view').scrollTop = st; return; }
+  const w = e.target.closest('[data-who]'); if (w) { setWho(w.dataset.who); const keep = tab === 'home'; if (!keep) $('view').scrollTop = 0; render(); return; }
   const g = e.target.closest('[data-go]'); if (g) { tab = g.dataset.go; $('view').scrollTop = 0; render(); } });
 
 /* ---------- clock: countdowns and the connection line ---------- */
