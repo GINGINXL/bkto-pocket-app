@@ -370,11 +370,17 @@ function vMine() {
   <div class="px"><div class="flex"><div class="name">礦脈<span class="cap">　實盤戰績</span></div><span class="tag gold">共 ${num(m.n)} 筆</span></div>
     <div class="flex" style="margin-top:8px;align-items:flex-end"><div><div class="cap">累計</div><div class="big ${cls(m.total)}">${g(m.total || 0)}</div></div>
     <div style="text-align:right"><div class="cap">賺 / 總筆數</div><div class="mid">${num(m.wins)}<span class="mu"> / </span>${num(m.n)}</div></div></div></div>
+  ${m.live46 ? `<div class="sec"><span>46金 真錢實盤</span><span class="tag ${m.live46.ok ? 'cy' : 'grey'}">${m.live46.ok ? '自動同步' : '同步中斷'}</span></div>
+  <div class="tiles" style="grid-template-columns:repeat(3,1fr)">
+    <div class="tile"><div class="cap">起始資金</div><div style="font-size:16px;margin:3px 0">${num(m.live46.start || 46.03)} U</div><div class="cap">${esc(m.live46.mode)}</div></div>
+    <div class="tile"><div class="cap">目前資金</div><div style="font-size:16px;margin:3px 0">${m.live46.equity == null ? '—' : num(m.live46.equity) + ' U'}</div><div class="cap">帳戶實際餘額</div></div>
+    <div class="tile"><div class="cap">實盤損益</div><div class="${cls(m.live46.pnl)}" style="font-size:16px;margin:3px 0">${(m.live46.pnl > 0 ? '+' : '') + num(m.live46.pnl)} U</div><div class="cap">${num(m.live46.trades)} 筆</div></div>
+  </div>` : ''}
   <div class="sec"><span>各來源</span><span></span></div>
   <div class="tiles" style="grid-template-columns:repeat(${Math.min(4, Math.max(2, (m.cats || []).length))},1fr)">${(m.cats || []).map(c => `<div class="tile"><div class="cap">${esc(c.name)}</div><div class="${cls(c.total)}" style="font-size:16px;margin:3px 0">${g(c.total)}</div><div class="cap">${num(c.n)} 筆</div></div>`).join('') || '<div class="tile"><div class="cap">還沒有紀錄</div></div>'}</div>
   <div class="sec"><span>紀錄（最新在上）</span><span></span></div>
-  <div class="px feed">${(m.entries || []).map(e => `<div><span class="mu">${esc(e.date.slice(5).replace('-', '/'))}</span><span class="tag ${tagc[e.cat] || 'grey'}">${esc(e.name)}</span><span class="w">${esc(e.note && e.note !== e.name ? e.note : '')}</span><span class="${cls(e.amount)}" style="font-size:16px">${g(e.amount)}</span></div>`).join('') || '<div><span class="w mu">還沒有紀錄</span></div>'}</div>
-  <div class="note">這裡是實盤的真實戰績，由你告訴假面騎士後手動記錄，和上面三個模擬程式的數字無關。</div>`;
+  <div class="px feed">${(m.entries || []).map(e => `<div><span class="mu">${esc(e.date.slice(5).replace('-', '/'))}</span><span class="tag ${tagc[e.cat] || 'grey'}">${esc(e.name)}</span><span class="w">${e.auto ? '<span class="tag cy">自動</span> ' : ''}${esc(e.note && e.note !== e.name ? e.note : '')}</span><span class="${cls(e.amount)}" style="font-size:16px">${g(e.amount)}</span></div>`).join('') || '<div><span class="w mu">還沒有紀錄</span></div>'}</div>
+  <div class="note">這裡是實盤的真實戰績。「46金」那一筆是時神東京實盤的累計淨損益（只算真錢成交、不含空跑），自動同步；其他是你告訴假面騎士後手動記錄的。</div>`;
 }
 
 function vAlert() {
