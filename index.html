@@ -60,7 +60,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 0 18px}
 .feed>div:first-child{border-top:0}
 .feed .w{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .feed .w.wrap{white-space:normal;font-size:16px}
-.tabs{flex:none;background:#8a5a3a;box-shadow:0 -3px 0 #3d2414;display:grid;grid-template-columns:repeat(3,1fr);padding:9px 0 calc(env(safe-area-inset-bottom) + 8px)}
+.tabs{flex:none;background:#8a5a3a;box-shadow:0 -3px 0 #3d2414;display:grid;grid-template-columns:repeat(4,1fr);padding:9px 0 calc(env(safe-area-inset-bottom) + 8px)}
 .tabs button{all:unset;display:block;text-align:center;font-size:12px;color:#e9d3a4;min-height:46px;cursor:pointer;position:relative}
 .tabs canvas{width:24px;height:24px;margin:0 auto 4px;opacity:.6}
 .tabs .on{color:#fff04a} .tabs .on canvas{opacity:1}
@@ -136,7 +136,7 @@ let API = '', TOK = '', S = null, OFF = 0, lastOk = 0, lastFind = 0, tab = 'home
 let who = 'tm'; try { who = localStorage.getItem('bkp_who') || 'tm'; } catch (e) {}
 (function () {                                             // #sp = that character's detail, #home-sp = home on that character, #alert
   const h = location.hash.slice(1), m = h.match(/^(home-)?(tm|tr|sp)$/);
-  if (m) { who = m[2]; tab = m[1] ? 'home' : 'detail'; } else if (h === 'alert') tab = 'alert';
+  if (m) { who = m[2]; tab = m[1] ? 'home' : 'detail'; } else if (h === 'alert' || h === 'mine') tab = h;
 })();
 if (!['tm', 'tr', 'sp'].includes(who)) who = 'tm';
 (function () {
@@ -161,8 +161,9 @@ function sprite(ctx, map, col) { ctx.fillStyle = col; map.forEach((r, j) => [...
 const ICON = {
   home: ["...11...", "..1111..", ".111111.", "11111111", ".1....1.", ".1.11.1.", ".1.11.1.", ".111111."],
   detail: ["........", "11.11111", "........", "11.11111", "........", "11.11111", "........", "11.11111"],
+  mine: [".11111..", "1..1..11", "...11...", "..11.1..", ".11.....", "11......", "1.......", "........"],
   alert: ["...11...", "..1111..", ".111111.", ".111111.", ".111111.", "11111111", "........", "...11..."]};
-const TABS = [['home', '主頁'], ['detail', '明細'], ['alert', '警報']];
+const TABS = [['home', '主頁'], ['detail', '明細'], ['alert', '警報'], ['mine', '礦脈']];
 function drawTabs() {
   const el = $('tabs'); el.innerHTML = '';
   const reds = S ? S.alerts.filter(a => a.level === 'red').length : 0, all = S ? S.alerts.length : 0;
@@ -362,6 +363,20 @@ function vSp() {
 
 function vDetail() { ({tm: vTm, tr: vTr, sp: vSp})[who](); $('view').prepend(ptabs(true)); }
 
+function vMine() {
+  const m = S.mine || {entries: [], cats: []}, u = esc(m.unit || '金'), g = (x) => (x > 0 ? '+' : '') + num(x) + ' ' + u;
+  const tagc = {tm: 'cy', tr: 'gold', sp: 'tl', other: 'grey'};
+  $('view').innerHTML = `
+  <div class="px"><div class="flex"><div class="name">礦脈<span class="cap">　實盤戰績</span></div><span class="tag gold">共 ${num(m.n)} 筆</span></div>
+    <div class="flex" style="margin-top:8px;align-items:flex-end"><div><div class="cap">累計</div><div class="big ${cls(m.total)}">${g(m.total || 0)}</div></div>
+    <div style="text-align:right"><div class="cap">賺 / 總筆數</div><div class="mid">${num(m.wins)}<span class="mu"> / </span>${num(m.n)}</div></div></div></div>
+  <div class="sec"><span>各來源</span><span></span></div>
+  <div class="tiles" style="grid-template-columns:repeat(${Math.min(4, Math.max(2, (m.cats || []).length))},1fr)">${(m.cats || []).map(c => `<div class="tile"><div class="cap">${esc(c.name)}</div><div class="${cls(c.total)}" style="font-size:16px;margin:3px 0">${g(c.total)}</div><div class="cap">${num(c.n)} 筆</div></div>`).join('') || '<div class="tile"><div class="cap">還沒有紀錄</div></div>'}</div>
+  <div class="sec"><span>紀錄（最新在上）</span><span></span></div>
+  <div class="px feed">${(m.entries || []).map(e => `<div><span class="mu">${esc(e.date.slice(5).replace('-', '/'))}</span><span class="tag ${tagc[e.cat] || 'grey'}">${esc(e.name)}</span><span class="w">${esc(e.note && e.note !== e.name ? e.note : '')}</span><span class="${cls(e.amount)}" style="font-size:16px">${g(e.amount)}</span></div>`).join('') || '<div><span class="w mu">還沒有紀錄</span></div>'}</div>
+  <div class="note">這裡是實盤的真實戰績，由你告訴假面騎士後手動記錄，和上面三個模擬程式的數字無關。</div>`;
+}
+
 function vAlert() {
   const lv = {red: ['red', '紅燈'], yellow: ['warn', '黃燈'], ok: ['', '解除']};
   $('view').innerHTML = `
@@ -377,7 +392,7 @@ function vAlert() {
 function render() {
   drawTabs();
   if (!S) { $('view').innerHTML = `<div class="note" style="margin-top:30px">${esc(connErr || '讀取中…')}</div>`; return; }
-  ({home: vHome, detail: vDetail, alert: vAlert})[tab]();
+  ({home: vHome, detail: vDetail, alert: vAlert, mine: vMine})[tab]();
   tick();
 }
 $('view').addEventListener('click', (e) => { const s = e.target.closest('[data-lw],[data-ll]');
