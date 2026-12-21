@@ -404,6 +404,14 @@ function mineArt() {
   return (MINE_ART = {mini, el, ch});
 }
 const U = (x) => x == null ? '—' : Number(x).toFixed(2) + ' U';
+function simLast(L) {
+  const a = (L && L.sim_last) || [];
+  if (!a.length) return '';
+  return `<div class="sec"><span>各幣最後一筆</span><span class="tag grey">模擬盤</span></div>
+  <div class="px feed">${a.map(t => t.none ? `<div><span class="tag grey">模擬盤</span><span class="w">${esc(t.coin)}　還沒有紀錄</span></div>`
+    : `<div><span class="tag grey">模擬盤</span><span class="w wrap" style="font-size:12px">${esc(t.coin)} ${esc(t.side || '')}　${esc(String(t.ts || '').slice(5, 16))}　${esc(t.reason || '')}<br><span class="mu">${esc(t.entry)} → ${esc(t.exit)}・${(t.net_bp / 100).toFixed(2)}%</span></span><span class="${cls(t.pnl_usd)}" style="font-size:15px">${(t.pnl_usd > 0 ? '+' : '') + Number(t.pnl_usd).toFixed(2)} U</span></div>`).join('')}</div>
+  <div class="note" style="margin-top:4px">灰色「模擬盤」是同策略在模擬盤的最後一筆（金額按每筆 ${num((a[0] || {}).size || 50)}U 換算），不是真錢，不算進盈虧。</div>`;
+}
 const stTag = (st) => `<span class="tag ${({red: 'red', gold: 'gold', grey: 'grey'})[st.level] || ''}">${esc(st.label)}</span>`;
 function vMine() {
   const m = S.mine || {entries: []}, L = m.live46, v = $('view'), manual = (m.entries || []).filter(e => !e.auto);
@@ -416,6 +424,7 @@ function vMine() {
       <div class="cap" style="margin:2px 0 6px">時神 · Hyperliquid</div><div class="cap">帳戶剩餘${bad && L ? '（最後讀到的）' : ''}</div><div class="mid${bad ? ' mu' : ''}">${L ? U(L.equity) : '—'}</div></div>
       <div style="font-size:24px;color:var(--gold);flex:none">›</div></div>
     ${bad ? `<div class="px" style="font-size:12px;line-height:1.5"><span class="led bad"></span>${esc(st.why || st.label)}</div>` : ''}
+    ${L ? simLast(L) : ''}
     ${manual.length ? `<div class="sec"><span>其他手動紀錄</span><span></span></div><div class="px feed">${manual.map(e => `<div><span class="mu">${esc(e.date.slice(5).replace('-', '/'))}</span><span class="w">${esc(e.name)}　${esc(e.note || '')}</span><span class="${cls(e.amount)}" style="font-size:16px">${(e.amount > 0 ? '+' : '') + num(e.amount)}</span></div>`).join('')}</div>` : ''}
     <div class="note">點一下礦，進去看盈虧和走勢。這裡是真錢帳戶，數字自動同步，App 只能看不能操作。</div>`;
     $('mi').append(A.mini);
@@ -432,6 +441,7 @@ function vMine() {
     <div class="kv"><div><span>起始資金</span>${L ? U(L.start) : '—'}</div><div><span>今日成交</span>${L ? num(L.day_trades) + ' 筆' : '—'}</div>
     <div><span>幣種</span>${L ? esc(L.coin || '—') : '—'}</div><div><span>最後同步</span>${L && L.last_ok ? esc(String(L.last_ok).slice(11, 16)) : '—'}</div></div></div>
   <div class="sec"><span>未平倉</span><span></span></div><div class="px" style="font-size:12px${pos ? '' : ';color:var(--mute)'}">${posTxt}</div>
+  ${simLast(L)}
   ${L && L.strategy ? `<div class="sec"><span>使用的策略</span><span></span></div><div class="px" style="font-size:12px;line-height:1.5">${esc(L.strategy)}</div>` : ''}
   <div class="note">目前盈虧只算真錢成交，不含空跑。</div>`;
   A.ch.classList.toggle('off', bad); $('msc').append(A.el);
