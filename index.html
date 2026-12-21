@@ -314,7 +314,7 @@ function ledgerHtml(tr) {
   <div class="seg">${wins.map(w => `<span data-lw="${w}"${w === LG.win ? ' class="on"' : ''}>最後 ${w} 秒</span>`).join('')}</div>
   <div class="seg"><i>延遲</i>${[['real', '保守'], ['fast', '樂觀']].map(([k, l]) => `<span data-ll="${k}"${k === LG.lat ? ' class="on"' : ''}>${lat[k] != null ? lat[k] + ' 秒 ' : ''}${l}</span>`).join('')}</div>
   <div class="tiles" style="grid-template-columns:repeat(2,1fr)">${tile('A', '做法 A', 'K ≤' + num(tr.ledger_k) + ' 才下')}${tile('B', '做法 B', '鎖盤後鬆開就買')}</div>
-  <div class="note">三個秒數是同一批盤的不同設定，不能相加。每組目前只靠 1 到 2 次翻盤，還不能當成穩定獲利。</div>`;
+  <div class="note">各個秒數是同一批盤的不同設定，不能相加。每組目前只靠 1 到 2 次翻盤，還不能當成穩定獲利。</div>`;
 }
 function vTr() {
   const tr = S.tr, rule = tr.rule || {}, ne = nextEnd();
