@@ -316,7 +316,21 @@ function ledgerHtml(tr) {
   <div class="seg">${wins.map(w => `<span data-lw="${w}"${w === LG.win ? ' class="on"' : ''}>最後 ${w} 秒</span>`).join('')}</div>
   <div class="seg"><i>延遲</i>${[['real', '保守'], ['fast', '樂觀']].map(([k, l]) => `<span data-ll="${k}"${k === LG.lat ? ' class="on"' : ''}>${lat[k] != null ? lat[k] + ' 秒 ' : ''}${l}</span>`).join('')}</div>
   <div class="tiles" style="grid-template-columns:repeat(2,1fr)">${tile('A', '做法 A', 'K ≤' + num(tr.ledger_k) + ' 才下')}${tile('B', '做法 B', '鎖盤後鬆開就買')}</div>
-  <div class="note">各個秒數是同一批盤的不同設定，不能相加。每組目前只靠 1 到 2 次翻盤，還不能當成穩定獲利。</div>`;
+  <div class="note">各個秒數是同一批盤的不同設定，不能相加。每組目前只靠 1 到 2 次翻盤，還不能當成穩定獲利。${tr.ctrl ? `<br>對照（不篩選、收盤前 ${num((tr.rule || {}).lead_s)} 秒全下）：${num(tr.ctrl.n)} 注、中 ${num(tr.ctrl.w)} 次、<span class="${cls(tr.ctrl.pnl)}">${usd(tr.ctrl.pnl)}</span>` : ''}</div>`;
+}
+function betsHtml(tr) {
+  const B = tr.bets || []; if (!B.length) return '';
+  const one = (way, lab) => { const g = B.find(x => x.way === way && x.win === LG.win && x.lat === LG.lat), L = g ? g.list : [];
+    return `<div class="sec"><span>${lab} 最近下注</span><span>最後 ${LG.win} 秒 · ${LG.lat === 'real' ? '保守' : '樂觀'}</span></div>
+    <div class="px feed">${L.map(([asset, end, sec, filled, avg, won, pnl, why]) => `<div><span class="mu">${md(end)}</span><span class="w">${esc(asset)}　前 ${num(sec)} 秒　${filled ? '買 ' + cent(avg) + (won ? '　<b class="up">翻盤</b>' : '　沒翻') : '<span class="mu">沒買到' + (why ? '：' + esc(why) : '') + '</span>'}</span><span class="${filled ? cls(pnl) : 'mu'}">${filled ? usd(pnl) : '—'}</span></div>`).join('') || '<div><span class="w mu">這一組還沒有下注</span></div>'}</div>`; };
+  return one('A', '做法 A') + one('B', '做法 B');
+}
+function flipsHtml(tr) {
+  const F = tr.flips || [], st = tr.flip_stat; if (!st) return '';
+  const got = (w) => w && w.length ? `<b class="up">有（${w.join('、')} 秒）</b>` : '<span class="mu">沒抓到</span>';
+  return `<div class="sec"><span>翻盤紀錄（熱門邊 ≥70¢ 卻輸了）</span><span>${num(st.n)} 次 / ${num(st.markets)} 盤</span></div>
+  <div class="px feed">${F.map(f => `<div><span class="mu">${md(f.end)}</span><span class="w" style="white-space:normal;line-height:1.5">${esc(f.asset)}　前 ${num(f.at)} 秒熱門 ${cent(f.fav)}、冷門賣 ${f.und == null ? '—' : cent(f.und)}<br><span class="cap">A 抓到：${got(f.a)}　B 抓到：${got(f.b)}</span></span><span></span></div>`).join('') || '<div><span class="w mu">還沒有翻盤紀錄</span></div>'}</div>
+  <div class="note">全部 ${num(st.n)} 次翻盤裡，做法 A 買到 ${num(st.a)} 次、做法 B 買到 ${num(st.b)} 次（保守版，任一秒數有買到就算）。</div>`;
 }
 function vTr() {
   const tr = S.tr, rule = tr.rule || {}, ne = nextEnd();
@@ -329,8 +343,8 @@ function vTr() {
   <div class="px">${(tr.live || []).map(m => `<div class="mk"><span class="a">${esc(m.asset)}</span><div><div class="split"><i class="fu" style="width:${Math.round(m.up * 100)}%"></i><i class="fd" style="flex:1"></i></div>
     <div class="cap" style="margin-top:3px">${m.ws ? (m.lock ? '已鎖盤，不下注' : '未鎖盤，可下注') : '<span class="dn">盤口連線中斷</span>'}</div></div><span class="p up">${cent(m.up)}</span><span class="p dn">${cent(m.dn)}</span></div>`).join('') || '<div class="cap">目前沒有抓到盤口</div>'}</div>
   ${ledgerHtml(tr)}
-  <div class="sec"><span>對照組（不篩選，收盤前 ${num(rule.lead_s)} 秒全下）</span><span>命中才算贏</span></div>
-  <div class="px"><table><tr><th>幣</th><th>盤數</th><th>未鎖</th><th>下注</th><th>命中</th><th>損益</th></tr>${(tr.assets || []).map(a => `<tr${a.asset === 'all' ? ' class="sum"' : ''}><td>${a.asset === 'all' ? '合計' : esc(a.asset.toUpperCase())}</td><td>${num(a.windows)}</td><td>${num(a.unl)}</td><td>${num(a.n)}</td><td>${num(a.w)}</td><td class="${cls(a.pnl)}">${usd(a.pnl)}</td></tr>`).join('')}</table></div>
+  ${betsHtml(tr)}
+  ${flipsHtml(tr)}
   <div class="sec"><span>最近 12 盤結果（左邊最新）</span><span>綠 漲 ／ 紅 跌</span></div>
   <div class="px" style="padding:7px 12px">${['BTC', 'ETH', 'SOL', 'XRP'].filter(k => (tr.hist || {})[k]).map(k => `<div class="hist"><span>${k}</span><span>${tr.hist[k].map(w => `<i class="${w ? 'fu' : 'fd'}"></i>`).join('')}</span></div>`).join('') || '<div class="cap">還沒有結果</div>'}</div>`;
 }
