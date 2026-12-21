@@ -133,10 +133,11 @@ const REPO = 'GINGINXL/bkto-pocket-app';
 const APP = location.hostname.endsWith('github.io');      // phone-app mode: static page, finds the Mac through endpoint.json
 const NTM = '時神', NTR = '逆轉攤主', NSP = '價差獵人';
 let API = '', TOK = '', S = null, OFF = 0, lastOk = 0, lastFind = 0, tab = 'home', connErr = '';
+let mineOpen = '';
 let who = 'tm'; try { who = localStorage.getItem('bkp_who') || 'tm'; } catch (e) {}
 (function () {                                             // #sp = that character's detail, #home-sp = home on that character, #alert
   const h = location.hash.slice(1), m = h.match(/^(home-)?(tm|tr|sp)$/);
-  if (m) { who = m[2]; tab = m[1] ? 'home' : 'detail'; } else if (h === 'alert' || h === 'mine') tab = h;
+  if (m) { who = m[2]; tab = m[1] ? 'home' : 'detail'; } else if (h === 'alert' || h === 'mine') tab = h; else if (h === 'mine-46') { tab = 'mine'; mineOpen = '46'; }
 })();
 if (!['tm', 'tr', 'sp'].includes(who)) who = 'tm';
 (function () {
@@ -171,7 +172,7 @@ function drawTabs() {
     const b = document.createElement('button'); if (k === tab) b.className = 'on';
     const c = mk(8, 8); sprite(c.getContext('2d'), ICON[k], k === tab ? '#fff04a' : '#e9d3a4'); b.append(c); b.append(l);
     if (k === 'alert' && all) { const d = document.createElement('span'); d.className = 'dot' + (reds ? '' : ' warn'); d.textContent = all; b.append(d); }
-    b.onclick = () => { tab = k; $('view').scrollTop = 0; render(); };
+    b.onclick = () => { if (k === 'mine') mineOpen = ''; tab = k; $('view').scrollTop = 0; render(); };
     el.append(b);
   });
 }
@@ -363,24 +364,65 @@ function vSp() {
 
 function vDetail() { ({tm: vTm, tr: vTr, sp: vSp})[who](); $('view').prepend(ptabs(true)); }
 
+/* ---------- 礦脈: list of real accounts, tap one to open it ---------- */
+let MINE_ART = null;
+function mineArt() {
+  if (MINE_ART) return MINE_ART;
+  const mini = mk(28, 22); let g = mini.getContext('2d'); let R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  R(0, 0, 28, 22, '#8b7d6b'); for (let i = 0; i < 14; i++) R((i * 11) % 28, (i * 7) % 22, 3, 1, i % 2 ? '#74685a' : '#9c8f7c');
+  R(4, 4, 20, 18, '#3d2414'); R(6, 6, 16, 16, '#0d0a12'); R(3, 3, 22, 2, '#a06a44'); R(3, 3, 2, 19, '#a06a44'); R(23, 3, 2, 19, '#a06a44');
+  [[9, 15], [16, 10], [12, 8], [18, 17]].forEach(([x, y]) => R(x, y, 2, 2, '#ffd24a'));
+  mini.style.cssText = 'width:84px;height:66px';
+  const W = 120, H = 70, big = mk(W, H); g = big.getContext('2d');
+  R(0, 0, W, H, '#93d2f6'); R(0, 0, W, 14, '#6fbdf0');
+  for (let x = 0; x < W; x++) { const h = Math.round(34 + 10 * Math.sin(x / 19 + 1) + 5 * Math.sin(x / 6)); R(x, 58 - h, 1, h, '#8b7d6b'); }
+  for (let i = 0; i < 60; i++) { const x = (i * 37) % W, y = 22 + (i * 23) % 34; R(x, y, 3, 1, '#74685a'); R(x + 1, y + 1, 2, 1, '#9c8f7c'); }
+  R(0, 56, W, 14, '#58a55c'); for (let i = 0; i < 30; i++) R((i * 41) % W, 58 + (i * 7) % 10, 2, 1, '#4a9150');
+  R(40, 26, 40, 32, '#3d2414'); R(44, 30, 32, 28, '#17121e'); R(48, 34, 24, 24, '#0d0a12');
+  R(38, 24, 44, 4, '#a06a44'); R(38, 24, 4, 34, '#a06a44'); R(78, 24, 4, 34, '#a06a44'); R(38, 27, 44, 1, '#5c3a26');
+  [[50, 50], [66, 44], [58, 38], [70, 52]].forEach(([x, y]) => { R(x, y, 3, 3, '#ffd24a'); R(x + 1, y, 1, 1, '#fff6c8'); });
+  R(46, 58, 28, 2, '#5c3a26'); for (let x = 46; x < 74; x += 5) R(x, 58, 2, 4, '#3d2414'); R(40, 61, 40, 1, '#8a8f98');
+  R(84, 46, 18, 10, '#5c3a26'); R(86, 48, 14, 6, '#3d2414'); R(86, 44, 4, 3, '#ffd24a'); R(91, 43, 5, 4, '#ffd24a'); R(96, 45, 3, 2, '#ffd24a'); R(92, 43, 1, 1, '#fff6c8'); R(86, 56, 3, 3, '#17121e'); R(97, 56, 3, 3, '#17121e');
+  big.className = 'bg';
+  const el = document.createElement('div'); el.className = 'scene'; el.append(big);
+  const ch = window.BKTO_CHARS.render('t1', 1); ch.style.cssText = ''; ch.className = 'ch'; ch.style.left = (6 / W * 100) + '%'; ch.style.top = (22 / H * 100) + '%'; el.append(ch);
+  el.insertAdjacentHTML('beforeend', '<span class="plate one">46金<span class="cap" style="color:#e9c98c;margin-left:6px">時神 · Hyperliquid</span></span>');
+  return (MINE_ART = {mini, el, ch});
+}
+const U = (x) => x == null ? '—' : Number(x).toFixed(2) + ' U';
+const stTag = (st) => `<span class="tag ${({red: 'red', gold: 'gold', grey: 'grey'})[st.level] || ''}">${esc(st.label)}</span>`;
 function vMine() {
-  const m = S.mine || {entries: [], cats: []}, u = esc(m.unit || '金'), g = (x) => (x > 0 ? '+' : '') + num(x) + ' ' + u;
-  const tagc = {tm: 'cy', tr: 'gold', sp: 'tl', other: 'grey'};
-  $('view').innerHTML = `
-  <div class="px"><div class="flex"><div class="name">礦脈<span class="cap">　實盤戰績</span></div><span class="tag gold">共 ${num(m.n)} 筆</span></div>
-    <div class="flex" style="margin-top:8px;align-items:flex-end"><div><div class="cap">累計</div><div class="big ${cls(m.total)}">${g(m.total || 0)}</div></div>
-    <div style="text-align:right"><div class="cap">賺 / 總筆數</div><div class="mid">${num(m.wins)}<span class="mu"> / </span>${num(m.n)}</div></div></div></div>
-  ${m.live46 ? `<div class="sec"><span>46金 真錢實盤</span><span class="tag ${m.live46.ok ? 'cy' : 'grey'}">${m.live46.ok ? '自動同步' : '同步中斷'}</span></div>
-  <div class="tiles" style="grid-template-columns:repeat(3,1fr)">
-    <div class="tile"><div class="cap">起始資金</div><div style="font-size:16px;margin:3px 0">${num(m.live46.start || 46.03)} U</div><div class="cap">${esc(m.live46.mode)}</div></div>
-    <div class="tile"><div class="cap">目前資金</div><div style="font-size:16px;margin:3px 0">${m.live46.equity == null ? '—' : num(m.live46.equity) + ' U'}</div><div class="cap">帳戶實際餘額</div></div>
-    <div class="tile"><div class="cap">實盤損益</div><div class="${cls(m.live46.pnl)}" style="font-size:16px;margin:3px 0">${(m.live46.pnl > 0 ? '+' : '') + num(m.live46.pnl)} U</div><div class="cap">${num(m.live46.trades)} 筆</div></div>
-  </div>` : ''}
-  <div class="sec"><span>各來源</span><span></span></div>
-  <div class="tiles" style="grid-template-columns:repeat(${Math.min(4, Math.max(2, (m.cats || []).length))},1fr)">${(m.cats || []).map(c => `<div class="tile"><div class="cap">${esc(c.name)}</div><div class="${cls(c.total)}" style="font-size:16px;margin:3px 0">${g(c.total)}</div><div class="cap">${num(c.n)} 筆</div></div>`).join('') || '<div class="tile"><div class="cap">還沒有紀錄</div></div>'}</div>
-  <div class="sec"><span>紀錄（最新在上）</span><span></span></div>
-  <div class="px feed">${(m.entries || []).map(e => `<div><span class="mu">${esc(e.date.slice(5).replace('-', '/'))}</span><span class="tag ${tagc[e.cat] || 'grey'}">${esc(e.name)}</span><span class="w">${e.auto ? '<span class="tag cy">自動</span> ' : ''}${esc(e.note && e.note !== e.name ? e.note : '')}</span><span class="${cls(e.amount)}" style="font-size:16px">${g(e.amount)}</span></div>`).join('') || '<div><span class="w mu">還沒有紀錄</span></div>'}</div>
-  <div class="note">這裡是實盤的真實戰績。「46金」那一筆是時神東京實盤的累計淨損益（只算真錢成交、不含空跑），自動同步；其他是你告訴假面騎士後手動記錄的。</div>`;
+  const m = S.mine || {entries: []}, L = m.live46, v = $('view'), manual = (m.entries || []).filter(e => !e.auto);
+  const st = L ? (L.status || {label: L.mode || '—', level: 'grey', why: ''}) : {label: '沒在跑', level: 'red', why: '讀不到時神（程式停了或卡住）'};
+  const bad = st.level === 'red', A = mineArt();
+  if (mineOpen !== '46') {
+    v.innerHTML = `<div class="sec"><span>我的礦（實盤）</span><span>共 1 座</span></div>
+    <div class="px" data-mine="46" style="display:flex;gap:12px;align-items:center;padding:12px;cursor:pointer"><div id="mi" style="box-shadow:0 0 0 3px var(--line);flex:none${bad ? ';filter:grayscale(1)' : ''}"></div>
+      <div style="flex:1;min-width:0"><div class="flex"><div class="name" style="font-size:24px">46金</div>${stTag(st)}</div>
+      <div class="cap" style="margin:2px 0 6px">時神 · Hyperliquid</div><div class="cap">帳戶剩餘${bad && L ? '（最後讀到的）' : ''}</div><div class="mid${bad ? ' mu' : ''}">${L ? U(L.equity) : '—'}</div></div>
+      <div style="font-size:24px;color:var(--gold);flex:none">›</div></div>
+    ${bad ? `<div class="px" style="font-size:12px;line-height:1.5"><span class="led bad"></span>${esc(st.why || st.label)}</div>` : ''}
+    ${manual.length ? `<div class="sec"><span>其他手動紀錄</span><span></span></div><div class="px feed">${manual.map(e => `<div><span class="mu">${esc(e.date.slice(5).replace('-', '/'))}</span><span class="w">${esc(e.name)}　${esc(e.note || '')}</span><span class="${cls(e.amount)}" style="font-size:16px">${(e.amount > 0 ? '+' : '') + num(e.amount)}</span></div>`).join('')}</div>` : ''}
+    <div class="note">點一下礦，進去看盈虧和走勢。這裡是真錢帳戶，數字自動同步，App 只能看不能操作。</div>`;
+    $('mi').append(A.mini);
+    return;
+  }
+  const pos = L && L.position, pnlc = L ? cls(L.pnl) : 'mu';
+  const posTxt = !L ? '讀不到' : !pos ? '目前空手' : typeof pos === 'object' ? Object.entries(pos).filter(([, x]) => x != null && typeof x !== 'object').slice(0, 5).map(([k, x]) => esc(k) + ' ' + esc(x)).join('　') : esc(pos);
+  v.innerHTML = `<div class="sec" style="font-size:16px;margin-bottom:10px"><span data-mine="" style="color:var(--gold);cursor:pointer;padding:4px 12px 4px 0">‹ 回礦脈</span>${stTag(st)}</div>
+  <div id="msc"></div>
+  ${st.why ? `<div class="px" style="font-size:12px;line-height:1.5"><span class="led ${bad ? 'bad' : st.level === 'gold' ? 'warn' : 'off'}"></span>${esc(st.label)}：${esc(st.why)}</div>` : ''}
+  <div class="px${bad ? ' stale' : ''}"><div class="flex" style="align-items:flex-end"><div><div class="cap">帳戶剩餘${bad && L ? '（最後讀到的）' : ''}</div><div class="big">${L ? U(L.equity) : '—'}</div></div>
+    <div style="text-align:right"><div class="cap">目前盈虧</div><div class="mid ${pnlc}">${L ? (L.pnl > 0 ? '+' : '') + U(L.pnl) : '—'}</div><div class="cap">${L ? num(L.trades) + ' 筆成交' : ''}</div></div></div>
+    <div class="cap" style="margin-top:10px">帳戶走勢${!L ? '（讀不到）' : (L.curve || []).length > 1 ? '' : '（餘額還沒變動過，所以是平的）'}</div><div id="mspk" style="margin-top:4px"></div>
+    <div class="kv"><div><span>起始資金</span>${L ? U(L.start) : '—'}</div><div><span>今日成交</span>${L ? num(L.day_trades) + ' 筆' : '—'}</div>
+    <div><span>幣種</span>${L ? esc(L.coin || '—') : '—'}</div><div><span>最後同步</span>${L && L.last_ok ? esc(String(L.last_ok).slice(11, 16)) : '—'}</div></div></div>
+  <div class="sec"><span>未平倉</span><span></span></div><div class="px" style="font-size:12px${pos ? '' : ';color:var(--mute)'}">${posTxt}</div>
+  ${L && L.strategy ? `<div class="sec"><span>使用的策略</span><span></span></div><div class="px" style="font-size:12px;line-height:1.5">${esc(L.strategy)}</div>` : ''}
+  <div class="note">目前盈虧只算真錢成交，不含空跑。</div>`;
+  A.ch.classList.toggle('off', bad); $('msc').append(A.el);
+  const c = (L && L.curve || []).map(x => x[1]), sp = $('mspk'), w = Math.floor((sp.clientWidth) / 2);
+  if (w > 20) spark(sp, w, 24, c.length > 1 ? c : [L ? L.equity || 0 : 0, L ? L.equity || 0 : 0]);
 }
 
 function vAlert() {
@@ -404,6 +446,7 @@ function render() {
 $('view').addEventListener('click', (e) => { const s = e.target.closest('[data-lw],[data-ll]');
   if (s) { if (s.dataset.lw) LG.win = +s.dataset.lw; else LG.lat = s.dataset.ll; try { localStorage.setItem('bkp_lg', JSON.stringify(LG)); } catch (x) {} const st = $('view').scrollTop; render(); $('view').scrollTop = st; return; }
   const w = e.target.closest('[data-who]'); if (w) { setWho(w.dataset.who); const keep = tab === 'home'; if (!keep) $('view').scrollTop = 0; render(); return; }
+  const mn = e.target.closest('[data-mine]'); if (mn) { mineOpen = mn.dataset.mine; $('view').scrollTop = 0; render(); return; }
   const g = e.target.closest('[data-go]'); if (g) { tab = g.dataset.go; $('view').scrollTop = 0; render(); } });
 
 /* ---------- clock: countdowns and the connection line ---------- */
