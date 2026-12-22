@@ -251,7 +251,7 @@ function tr15Card(tr, ne5) {
   return `<div class="px tr${tr.up ? '' : ' stale'}" data-go="detail" data-dur="900"><div class="flex"><div class="name"><b>TR</b>${NTR}<span class="cap">　15 分鐘盤模擬</span></div>${tr.up ? `<span class="tag gold">下一盤 <span data-end="${ne || ''}">—</span></span>` : '<span class="tag red">沒有回應</span>'}</div>
     ${hp('做法 B 命中', b.w || 0, b.n || 0)}
     <div class="kv"><div><span>做法 B 損益</span><b class="${cls(b.pnl)}">${usd(b.pnl || 0)}</b></div><div><span>BK版</span><b class="${bk.n ? cls(bk.pnl) : ''}">${bk.n ? num(bk.n) + ' 注 ' + usd(bk.pnl) : '還沒有單'}</b></div>
-    <div><span>已觀測</span>${num(fs.markets)} 盤 · 翻 ${num(fs.n)} 次</div><div><span>盤口連線</span>${lv.length ? `<b class="${ok === lv.length ? 'up' : 'dn'}">${ok}/${lv.length} 正常</b>` : '收盤前 5 分才接'}</div></div>
+    <div><span>已觀測</span>${num(fs.markets)} 盤</div><div><span>翻盤</span>${num(fs.n)} 次</div></div>
     <div class="cap" style="margin-top:6px">以上是最後 ${win} 秒、保守版</div></div>`;
 }
 const SAY = {
