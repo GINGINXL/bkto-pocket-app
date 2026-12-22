@@ -306,7 +306,7 @@ function vTm() {
   const sp = $('spk'), w = Math.floor((sp.clientWidth - 24) / 2); if (w > 20) spark(sp, w, 26, tm.spark);
 }
 
-let LG = {win: 4, lat: 'real'}; try { Object.assign(LG, JSON.parse(localStorage.getItem('bkp_lg') || '{}')); } catch (e) {}
+let LG = {win: 4, lat: 'real', dur: 300}; try { Object.assign(LG, JSON.parse(localStorage.getItem('bkp_lg') || '{}')); } catch (e) {}
 function ledgerHtml(tr) {
   const L = tr.ledger || []; if (!L.length) return '';
   const wins = [...new Set(L.map(g => g.win))].sort((a, b) => a - b); if (!wins.includes(LG.win)) LG.win = wins[0];
@@ -321,7 +321,7 @@ function ledgerHtml(tr) {
   <div class="seg">${wins.map(w => `<span data-lw="${w}"${w === LG.win ? ' class="on"' : ''}>最後 ${w} 秒</span>`).join('')}</div>
   <div class="seg"><i>延遲</i>${[['real', '保守'], ['fast', '樂觀']].map(([k, l]) => `<span data-ll="${k}"${k === LG.lat ? ' class="on"' : ''}>${lat[k] != null ? lat[k] + ' 秒 ' : ''}${l}</span>`).join('')}</div>
   <div class="tiles" style="grid-template-columns:repeat(2,1fr)">${tile('A', '做法 A', 'K ≤' + num(tr.ledger_k) + ' 才下')}${tile('B', '做法 B', '鎖盤後鬆開就買')}${hasBK ? bkTile() : ''}</div>
-  <div class="note">各個秒數是同一批盤的不同設定，不能相加。每組目前只靠 1 到 2 次翻盤，還不能當成穩定獲利。${tr.ctrl ? `<br>對照（不篩選、收盤前 ${num((tr.rule || {}).lead_s)} 秒全下）：${num(tr.ctrl.n)} 注、中 ${num(tr.ctrl.w)} 次、<span class="${cls(tr.ctrl.pnl)}">${usd(tr.ctrl.pnl)}</span>` : ''}</div>`;
+  <div class="note">各個秒數是同一批盤的不同設定，不能相加。${LG.dur === 900 ? '15 分鐘盤從 12/22 才開始收，資料還很少。' : '每組目前只靠 1 到 2 次翻盤，還不能當成穩定獲利。'}${tr.ctrl ? `<br>對照（不篩選、收盤前 ${num((tr.rule || {}).lead_s)} 秒全下）：${num(tr.ctrl.n)} 注、中 ${num(tr.ctrl.w)} 次、<span class="${cls(tr.ctrl.pnl)}">${usd(tr.ctrl.pnl)}</span>` : ''}</div>`;
 }
 function betsHtml(tr) {
   const B = tr.bets || []; if (!B.length) return '';
@@ -338,15 +338,19 @@ function flipsHtml(tr) {
   <div class="note">全部 ${num(st.n)} 次翻盤裡，做法 A 買到 ${num(st.a)} 次、做法 B 買到 ${num(st.b)} 次${st.bk == null ? '' : '、BK版 買到 ' + num(st.bk) + ' 次'}（保守版，任一秒數有買到就算）。</div>`;
 }
 function vTr() {
-  const tr = S.tr, rule = tr.rule || {}, ne = nextEnd();
+  const is15 = LG.dur === 900, rule = S.tr.rule || {}, ne5 = nextEnd();
+  // 15 分鐘版面：同一套做法，只看 15 分鐘盤的資料；盤口只在收盤前 5 分鐘才接得到
+  const tr = is15 ? Object.assign({}, S.tr, S.tr.d15 || {}, {ctrl: null}) : S.tr;
+  const ne = is15 ? (ne5 ? Math.ceil(ne5 / 900) * 900 : null) : ne5;
   $('view').innerHTML = `
-  <div class="px tr${tr.up ? '' : ' stale'}"><div class="flex"><div class="name"><b>TR</b>${NTR}<span class="cap">　BKTO-TR 5 分鐘盤</span></div>${tr.up ? (tr.running ? '<span class="tag">運作中</span>' : '<span class="tag red">觀測器停了</span>') : '<span class="tag red">沒有回應</span>'}</div>
+  <div class="px tr${tr.up ? '' : ' stale'}"><div class="flex"><div class="name"><b>TR</b>${NTR}<span class="cap">　BKTO-TR ${is15 ? '15' : '5'} 分鐘盤</span></div>${tr.up ? (tr.running ? '<span class="tag">運作中</span>' : '<span class="tag red">觀測器停了</span>') : '<span class="tag red">沒有回應</span>'}</div>
     <div class="flex" style="margin-top:8px"><div><div class="cap">本盤倒數</div><div class="big gd" data-end="${ne || ''}">—</div></div>
     <div style="text-align:right;font-size:12px;color:var(--mute);line-height:1.5">主力：做法 A、做法 B<br>熱門邊 ≤ ${Math.round((rule.fav_max_price || 0) * 100)}¢ 算未鎖盤<br>每注 $${num(rule.stake_usd)}</div></div>
-    <div class="bar" style="height:9px;margin-top:8px"><i class="fg" data-endbar="${ne || ''}" style="width:0"></i></div></div>
+    <div class="bar" style="height:9px;margin-top:8px"><i class="fg" data-endbar="${ne || ''}" data-len="${is15 ? 900 : 300}" style="width:0"></i></div></div>
+  <div class="seg" style="margin-top:12px"><i>版面</i><span data-ld="300"${is15 ? '' : ' class="on"'}>5 分鐘盤</span><span data-ld="900"${is15 ? ' class="on"' : ''}>15 分鐘盤</span></div>
   <div class="sec"><span>現在盤口</span><span>左綠 漲 ／ 右紅 跌</span></div>
   <div class="px">${(tr.live || []).map(m => `<div class="mk"><span class="a">${esc(m.asset)}</span><div><div class="split"><i class="fu" style="width:${Math.round(m.up * 100)}%"></i><i class="fd" style="flex:1"></i></div>
-    <div class="cap" style="margin-top:3px">${m.ws ? (m.lock ? '已鎖盤，不下注' : '未鎖盤，可下注') : '<span class="dn">盤口連線中斷</span>'}</div></div><span class="p up">${cent(m.up)}</span><span class="p dn">${cent(m.dn)}</span></div>`).join('') || '<div class="cap">目前沒有抓到盤口</div>'}</div>
+    <div class="cap" style="margin-top:3px">${m.ws ? (m.lock ? '已鎖盤，不下注' : '未鎖盤，可下注') : '<span class="dn">盤口連線中斷</span>'}</div></div><span class="p up">${cent(m.up)}</span><span class="p dn">${cent(m.dn)}</span></div>`).join('') || `<div class="cap">${is15 ? '15 分鐘盤只在收盤前 5 分鐘才接盤口，現在還沒到' : '目前沒有抓到盤口'}</div>`}</div>
   ${ledgerHtml(tr)}
   ${betsHtml(tr)}
   ${flipsHtml(tr)}
@@ -471,8 +475,8 @@ function render() {
   ({home: vHome, detail: vDetail, alert: vAlert, mine: vMine})[tab]();
   tick();
 }
-$('view').addEventListener('click', (e) => { const s = e.target.closest('[data-lw],[data-ll]');
-  if (s) { if (s.dataset.lw) LG.win = +s.dataset.lw; else LG.lat = s.dataset.ll; try { localStorage.setItem('bkp_lg', JSON.stringify(LG)); } catch (x) {} const st = $('view').scrollTop; render(); $('view').scrollTop = st; return; }
+$('view').addEventListener('click', (e) => { const s = e.target.closest('[data-lw],[data-ll],[data-ld]');
+  if (s) { if (s.dataset.lw) LG.win = +s.dataset.lw; else if (s.dataset.ld) LG.dur = +s.dataset.ld; else LG.lat = s.dataset.ll; try { localStorage.setItem('bkp_lg', JSON.stringify(LG)); } catch (x) {} const st = $('view').scrollTop; render(); $('view').scrollTop = st; return; }
   const w = e.target.closest('[data-who]'); if (w) { setWho(w.dataset.who); const keep = tab === 'home'; if (!keep) $('view').scrollTop = 0; render(); return; }
   const mn = e.target.closest('[data-mine]'); if (mn) { mineOpen = mn.dataset.mine; $('view').scrollTop = 0; render(); return; }
   const g = e.target.closest('[data-go]'); if (g) { tab = g.dataset.go; $('view').scrollTop = 0; render(); } });
@@ -480,7 +484,7 @@ $('view').addEventListener('click', (e) => { const s = e.target.closest('[data-l
 /* ---------- clock: countdowns and the connection line ---------- */
 function tick() {
   document.querySelectorAll('[data-end]').forEach(el => { const e = parseFloat(el.dataset.end); el.textContent = e ? mmss(Math.max(0, e - nowS())) : '—'; });
-  document.querySelectorAll('[data-endbar]').forEach(el => { const e = parseFloat(el.dataset.endbar); el.style.width = e ? Math.min(100, Math.max(0, (300 - (e - nowS())) / 3)) + '%' : '0'; });
+  document.querySelectorAll('[data-endbar]').forEach(el => { const e = parseFloat(el.dataset.endbar); const len = parseFloat(el.dataset.len) || 300; el.style.width = e ? Math.min(100, Math.max(0, (len - (e - nowS())) / len * 100)) + '%' : '0'; });
   const c = $('conn');
   if (lastOk && Date.now() - lastOk < 15000) c.innerHTML = `<span class="led"></span>已連上 Mac<br>${Math.max(0, Math.round((Date.now() - lastOk) / 1000))} 秒前更新`;
   else if (lastOk) c.innerHTML = `<span class="led bad"></span>連不到 Mac<br>上次更新 ${hm(lastOk / 1000)}`;
