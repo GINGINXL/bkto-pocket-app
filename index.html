@@ -13,6 +13,7 @@
 <title>BKTO-HQ</title>
 <script src="characters.js?v=3"></script>
 <script src="buildings.js?v=3"></script>
+<script src="skills.js?v=1"></script>
 <style>
 :root{--bg:#10171a;--panel:#182226;--press:#223036;--line:#2b393e;--ink:#e9ece6;--mute:#93a4a7;--up:#5cc792;--dn:#ef7b6c;--gold:#e5b454;--goldink:#1b1606;--cy:#7fc4d6;--tl:#78cdbb;--warn:#e5b454}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -124,6 +125,19 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 0 20px}
 #pair .px{margin:0;width:100%;max-width:340px;padding:20px}
 #pair input{font:inherit;font-size:16px;width:100%;min-height:48px;margin:14px 0 10px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#0c1214;color:var(--ink)}
 #pair .act{width:100%;margin:0}
+/* ---------- skills ---------- */
+.skills{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 14px 16px}
+.skills button{min-height:58px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);transition:background .12s,transform .12s}
+.skills button:active{background:var(--press);transform:scale(.97)}
+.skills b{display:block;font-size:16px;color:var(--gold)}
+.ult{position:absolute;inset:0;z-index:4;overflow:hidden;cursor:pointer}.ult.auto{pointer-events:none}
+.ult canvas{position:absolute;inset:0;width:100%;height:100%}.ult.flat{background:rgba(7,12,14,.93)}
+.shout{position:absolute;left:-6%;right:-6%;top:calc(env(safe-area-inset-top) + 9%);text-align:center;visibility:hidden;transform:rotate(-5deg)}
+.shout.in{visibility:visible}
+.shout .nm{padding:8px 0 10px;background:var(--d);border-top:4px solid var(--a);border-bottom:4px solid var(--b);color:#fff;font-weight:900;line-height:1.1;font-size:min(calc(88vw / var(--n)),calc(420px / var(--n)),78px);text-shadow:3px 3px 0 var(--b),6px 6px 0 #000}
+.shout .pl{display:inline-block;margin-top:-4px;padding:5px 16px;background:var(--b);color:#160d02;font-size:17px;font-weight:700}
+.shout.in .nm{animation:slam .34s cubic-bezier(.2,1.5,.4,1)}.shout.in .pl{animation:slide .3s .22s ease-out backwards}
+@keyframes slam{from{transform:scale(4.5);opacity:0}}@keyframes slide{from{transform:translateX(110%)}}
 .enter{animation:enter .22s ease-out}
 @keyframes enter{from{opacity:0;transform:translateY(6px)}}
 .chg{border-radius:6px;animation:chg .9s ease-out}
@@ -180,7 +194,7 @@ const ICON = {
   sys: '<path d="M4 7h8.500M17.500 7H20M4 17h2.500M11.500 17H20"/><circle cx="15" cy="7" r="2.500"/><circle cx="9" cy="17" r="2.500"/>'};
 const GO = '<svg class="go" viewBox="0 0 8 14" aria-hidden="true"><path d="m1 1 6 6-6 6"/></svg>';
 const TABS = [['home', '主頁'], ['detail', '明細'], ['alert', '警報'], ['mine', '礦脈'], ['sys', '系統']];
-function openTab(k) { if (k === 'mine') mineOpen = ''; tab = k; $('view').scrollTop = 0; render(); }
+function openTab(k) { window.Skills.stop(); if (k === 'mine') mineOpen = ''; tab = k; $('view').scrollTop = 0; render(); }
 function drawTabs() {
   const el = $('tabs');
   if (!el.children.length) TABS.forEach(([k, l]) => {
@@ -284,6 +298,24 @@ function news() {                                           // compare with the 
 const VAL = {};
 function flash() {                                          // highlight a number that just changed on the home page
   document.querySelectorAll('[data-n]').forEach(e => { const k = e.dataset.n, t = e.textContent; if (VAL[k] != null && VAL[k] !== t) e.classList.add('chg'); VAL[k] = t; });
+}
+let AUTO = true; try { AUTO = localStorage.getItem('bkp_auto') !== '0'; } catch (e) {}
+function setAuto(on) { AUTO = on; try { localStorage.setItem('bkp_auto', on ? '1' : '0'); } catch (e) {} render(); }
+function skillBox(k) {
+  const d = document.createElement('div'); d.innerHTML = `<div class="sec"><span>必殺技</span><span>點一下試放</span></div><div class="skills">${window.Skills.list[k].map((s, i) => `<button type="button" data-sk="${k}:${i}"><b>${s.n}</b><span class="cap">${s.w}</span></button>`).join('')}</div>`; return d;
+}
+const OM = {}; let lastAuto = 0;
+function omens() {                                          // real events pick the skill; only on the home page, simulators at most once a minute
+  const tm = S.tm, tr = S.tr, st = S.sp.stats || {}, L = (S.mine || {}).live46, bets = [].concat(tr.bets || [], (tr.d15 || {}).bets || []).filter(g => g.lat === 'real').flatMap(g => g.list || []);
+  const end = bets.reduce((m, b) => Math.max(m, b[1]), 0), last = bets.filter(b => b[1] === end), r0 = (tr.results || [])[0], code = L && L.status && L.status.code, red = L && L.status && L.status.level === 'red';
+  const now = {tmT: tm.last_trade, tmW: tm.n_win, quiet: S.alerts.some(a => a.id === 'tm_quiet'), bet: end, res: r0 && r0.end, fills: st.fills, wins: st.wins, legs: st.legfails, open: S.sp.market_open, mT: L && L.trades, mP: L && L.pnl, live: code === 'live', red};
+  const was = Object.assign({}, OM), ch = (k) => was[k] != null && now[k] != null && was[k] !== now[k], more = (k) => ch(k) && now[k] > was[k]; Object.assign(OM, now);
+  const net = ((tm.recent || [])[0] || {}).net; let c = null;
+  if (more('red')) c = ['m46', 3]; else if (more('mT')) c = ['m46', now.mP > was.mP ? 0 : 1]; else if (more('live')) c = ['m46', 2];
+  else if (more('bet')) c = ['tr', last.some(b => b[5]) ? 0 : last.some(b => b[3]) ? 1 : 2]; else if (more('legs')) c = ['sp', 2]; else if (more('wins')) c = ['sp', 1]; else if (more('fills')) c = ['sp', 0]; else if (ch('open') && !now.open) c = ['sp', 3];
+  else if (more('quiet')) c = ['tm', 3]; else if (more('tmW')) c = ['tm', 2]; else if (more('res')) c = ['tr', 3]; else if (more('tmT') && net) c = ['tm', net > 0 ? 0 : 1];
+  if (!c || !AUTO || !ANIM || tab !== 'home' || window.Skills.busy() || !$('pair').hidden || (c[0] !== 'm46' && Date.now() - lastAuto < 60000)) return;
+  lastAuto = Date.now(); window.Skills.cast(c[0], c[1], true);
 }
 function setAnim(on) { ANIM = on; try { localStorage.setItem('bkp_anim', on ? '1' : '0'); } catch (e) {} document.documentElement.classList.toggle('still', !on); render(); }
 
@@ -455,7 +487,7 @@ function vSp() {
   <div class="note">金額是新台幣，模擬本金 ${twd(st.initial).replace('+', '')}。只在台股交易時段（09:00–13:25）出手，休市時只看不下。</div>`;
 }
 
-function vDetail() { ({tm: vTm, tr: vTr, sp: vSp})[who](); $('view').prepend(ptabs()); }
+function vDetail() { ({tm: vTm, tr: vTr, sp: vSp})[who](); $('view').firstElementChild.after(skillBox(who)); $('view').prepend(ptabs()); }
 
 /* ---------- 礦脈: list of real accounts, tap one to open it ---------- */
 const U = (x) => x == null ? '—' : Number(x).toFixed(2) + ' U';
@@ -494,7 +526,7 @@ function vMine() {
   ${mine46.length ? `<div class="sec"><span>手動紀錄</span><span></span></div><div class="px feed">${mine46.map(e => `<div><span class="mu">${esc(e.date.slice(5).replace('-', '/'))}</span><span class="w">${esc(e.name)}　${esc(e.note || '')}</span><span class="${cls(e.amount)}" style="font-size:16px">${(e.amount > 0 ? '+' : '') + num(e.amount)}</span></div>`).join('')}</div>` : ''}
   ${L && L.strategy ? `<div class="sec"><span>使用的策略</span><span></span></div><div class="px" style="font-size:12px;line-height:1.5">${esc(L.strategy)}</div>` : ''}
   <div class="note">目前盈虧只算真錢成交，不含空跑。</div>`;
-  $('msc').append(A);
+  $('msc').append(A, skillBox('m46'));
   const c = (L && L.curve || []).map(x => x[1]);
   spark($('mspk'), 64, c.length > 1 ? c : [L ? L.equity || 0 : 0, L ? L.equity || 0 : 0]);
 }
@@ -506,8 +538,7 @@ function vAlert() {
   <div class="px feed">${S.alerts.length ? S.alerts.map(a => `<div><span class="tag ${lv[a.level][0]}">${lv[a.level][1]}</span><span class="w wrap">${esc(a.text)}${a.since ? '（最新一筆 ' + hm(a.since) + '）' : ''}</span></div>`).join('') : '<div><span class="led"></span><span class="w wrap">一切正常，沒有警報</span></div>'}</div>
   <div class="sec"><span>紀錄（最新在上）</span><span></span></div>
   <div class="px feed">${S.history.length ? S.history.map(h => `<div><span class="mu">${md(h.t)}</span><span class="tag ${h.what === '解除' ? '' : lv[h.level][0]}">${h.what}</span><span class="w wrap" style="font-size:12px">${esc(h.text)}</span></div>`).join('') : '<div><span class="w mu">還沒有紀錄</span></div>'}</div>
-  <div class="sec"><span>會亮燈的情況</span><span></span></div>
-  <div class="px" style="font-size:12px;line-height:1.7"><span class="tag red">紅燈</span>　${NTM}、${NTR}或${NSP}沒有回應；報價來源異常；觀測器停了；${NSP}開盤中超過 3 分鐘沒掃描<br><span class="tag warn">黃燈</span>　${NTM}超過 30 分鐘沒有新成交；盤口連線中斷；${NSP}回報錯誤</div>
+  <button type="button" class="px list row" data-go="sys" style="width:calc(100% - 28px);padding:10px 14px"><span class="g">什麼情況會亮燈</span>${GO}</button>
   <div class="note">警報只會顯示在這個 App 裡，不會推播通知。電腦睡著或關機時，這裡會顯示連不到 Mac。</div>`;
 }
 
@@ -521,23 +552,29 @@ function vSys() {
   <div class="sec"><span>動畫</span></div>
   <div class="seg"><button type="button" data-an="1" aria-pressed="${ANIM}"${ANIM ? ' class="on"' : ''}>開啟</button><button type="button" data-an="0" aria-pressed="${!ANIM}"${ANIM ? '' : ' class="on"'}>關閉（省電）</button></div>
   <div class="note">走動：程式有回應。停住變暗：沒有回應。zZ：休市。跳金幣：有新成交或新結算。</div>
+  <div class="sec"><span>主頁自動放必殺技</span></div>
+  <div class="seg"><button type="button" data-au="1" aria-pressed="${AUTO}"${AUTO ? ' class="on"' : ''}>開啟</button><button type="button" data-au="0" aria-pressed="${!AUTO}"${AUTO ? '' : ' class="on"'}>關閉</button></div>
+  <div class="note">有真實事件才會放，模擬程式最多一分鐘一次。招式只是演出，不會影響下單或數字。</div>
   <div class="sec"><span>資料來源</span><span>多久讀一次</span></div>${box([['tm', '5 秒'], ['tr', '2 秒'], ['sp', '10 秒']].map(([k, t]) => r(`<span class="led ${S[k].up ? '' : 'bad'}"></span>${CAST[k].name}`, age(S[k]), t)).join('') + r(`<span class="led ${L && L.ok ? '' : 'bad'}"></span>46金`, L && L.last_ok ? '最後同步 ' + esc(String(L.last_ok).slice(11, 16)) : '還沒讀到', '5 秒'))}
-  <div class="sec"><span>警報規則</span></div>${box(r('程式沒有回應', '時神、攤主 20 秒；獵人 40 秒', '紅燈', 'dn') + r('報價來源異常、觀測器停了', '時神、逆轉攤主', '紅燈', 'dn') + r('46金斷線或停機', '真錢帳戶', '紅燈', 'dn') + r('獵人開盤中沒掃描', '超過 3 分鐘', '紅燈', 'dn') + r('時神沒有新成交', '超過 30 分鐘', '黃燈', 'gd') + r('盤口斷線、獵人回報錯誤', '逆轉攤主、價差獵人', '黃燈', 'gd'))}
+  <div class="sec"><span>警報規則</span></div>${box(r('程式沒有回應', '時神、攤主 20 秒；獵人 40 秒', '紅燈', 'dn') + r('報價來源異常、觀測器停了', '來源要持續 20 秒才算', '紅燈', 'dn') + r('46金斷線或停機', '真錢帳戶', '紅燈', 'dn') + r('獵人開盤中沒掃描', '超過 3 分鐘', '紅燈', 'dn') + r('時神沒有新成交', '超過 30 分鐘', '黃燈', 'gd') + r('盤口斷線、獵人回報錯誤', '盤口要持續 20 秒才算', '黃燈', 'gd'))}
   <div class="sec"><span>安全</span></div>${box(r('操作權限', '不能下單，也不能改設定', '只能看') + r('配對', '換手機要重新掃 QR Code', '已配對') + r('推播通知', '警報只顯示在 App 裡', '沒有'))}`;
   $('now').onclick = async () => {
     const t = lastOk, show = (m) => { nowMsg = m; if (tab === 'sys' && S) render(); };
     show('更新中…'); await refresh(); show(lastOk > t ? '已更新' : '更新失敗，請稍後再試'); setTimeout(() => show(''), 1500); };
 }
 
-let lastPg = '';
+let lastPg = '', popping = false;
+addEventListener('popstate', (e) => { window.Skills.stop(); if (!e.state) return; ({tab, who, mineOpen} = e.state); popping = true; $('view').scrollTop = 0; render(); popping = false; });
 function render() {
   drawTabs();
   if (!S) { $('view').innerHTML = `<div class="note" style="margin-top:30px">${esc(connErr || '讀取中…')}</div>`; return; }
   ({home: vHome, detail: vDetail, alert: vAlert, mine: vMine, sys: vSys})[tab]();
-  const pg = tab + who + mineOpen; if (pg !== lastPg) { lastPg = pg; const v = $('view'); v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); }
+  const pg = tab + who + mineOpen; if (pg !== lastPg) { const st = {tab, who, mineOpen}; if (lastPg && !popping) history.pushState(st, ''); else history.replaceState(st, ''); lastPg = pg; const v = $('view'); v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); }
   tick();
 }
-$('view').addEventListener('click', (e) => { const an = e.target.closest('[data-an]'); if (an) { setAnim(an.dataset.an === '1'); return; }
+$('view').addEventListener('click', (e) => { const sk = e.target.closest('[data-sk]'); if (sk) { const [k, i] = sk.dataset.sk.split(':'); window.Skills.cast(k, +i, false, !ANIM); return; }
+  const au = e.target.closest('[data-au]'); if (au) { setAuto(au.dataset.au === '1'); return; }
+  const an = e.target.closest('[data-an]'); if (an) { setAnim(an.dataset.an === '1'); return; }
   const s = e.target.closest('[data-lw],[data-ll],[data-ld]');
   if (s) { if (s.dataset.lw) LG.win = +s.dataset.lw; else if (s.dataset.ld) LG.dur = +s.dataset.ld; else LG.lat = s.dataset.ll; try { localStorage.setItem('bkp_lg', JSON.stringify(LG)); } catch (x) {} const st = $('view').scrollTop; render(); $('view').scrollTop = st; return; }
   const b = e.target.closest('[data-who],[data-mine],[data-go]'); if (!b) return; const d = b.dataset;
@@ -587,7 +624,7 @@ async function refresh() {
     const r = await fetch(API + '/api/state', {headers: {'X-BKP-Token': TOK}, cache: 'no-store', signal: ctl.signal}); clearTimeout(to);
     if (r.status === 401) { connErr = '配對碼不對'; pairing(true); return; }
     if (!r.ok) throw new Error(r.status);
-    S = await r.json(); OFF = S.now - Date.now() / 1000; lastOk = Date.now(); connErr = ''; news(); pairing(false); if (held) pend = true; else render();
+    S = await r.json(); OFF = S.now - Date.now() / 1000; lastOk = Date.now(); connErr = ''; news(); omens(); pairing(false); if (held) pend = true; else render();
   } catch (e) {
     connErr = APP ? '連不到 Mac（睡著或沒開）' : '連不到 BKTO-HQ';
     if (APP && Date.now() - lastFind > 60000) findEndpoint();          // the outside address changes when the tunnel restarts
