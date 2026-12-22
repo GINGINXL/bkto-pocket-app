@@ -242,6 +242,18 @@ const nextEnd = () => { const l = (S.tr.live || []).map(m => m.end); return l.le
 const srcOk = () => { const v = Object.values(S.tm.status || {}); return [v.filter(x => x === '正常').length, v.length]; };
 const twd = (x) => x == null ? '—' : (x < 0 ? '-' : x > 0 ? '+' : '') + 'NT$' + Math.abs(Math.round(x)).toLocaleString('en-US');
 const spNet = () => { const st = S.sp.stats || {}; return st.equity == null ? null : st.equity - st.initial; };
+// 首頁的 15 分鐘盤面板：做法 B、BK版 取「最長那組秒數、保守版」，點進去直接開 15 分鐘版面
+function tr15Card(tr, ne5) {
+  const q = tr.d15; if (!q || !(q.ledger || []).length) return '';
+  const ne = ne5 ? Math.ceil(ne5 / 900) * 900 : null, win = Math.max.apply(null, q.ledger.map(g => g.win));
+  const pick = w => q.ledger.find(g => g.way === w && g.win === win && g.lat === 'real') || {}, b = pick('B'), bk = pick('BK'), fs = q.flip_stat || {};
+  const lv = q.live || [], ok = lv.filter(m => m.ws).length;
+  return `<div class="px tr${tr.up ? '' : ' stale'}" data-go="detail" data-dur="900"><div class="flex"><div class="name"><b>TR</b>${NTR}<span class="cap">　15 分鐘盤模擬</span></div>${tr.up ? `<span class="tag gold">下一盤 <span data-end="${ne || ''}">—</span></span>` : '<span class="tag red">沒有回應</span>'}</div>
+    ${hp('做法 B 命中', b.w || 0, b.n || 0)}
+    <div class="kv"><div><span>做法 B 損益</span><b class="${cls(b.pnl)}">${usd(b.pnl || 0)}</b></div><div><span>BK版</span><b class="${bk.n ? cls(bk.pnl) : ''}">${bk.n ? num(bk.n) + ' 注 ' + usd(bk.pnl) : '還沒有單'}</b></div>
+    <div><span>已觀測</span>${num(fs.markets)} 盤 · 翻 ${num(fs.n)} 次</div><div><span>盤口連線</span>${lv.length ? `<b class="${ok === lv.length ? 'up' : 'dn'}">${ok}/${lv.length} 正常</b>` : '收盤前 5 分才接'}</div></div>
+    <div class="cap" style="margin-top:6px">以上是最後 ${win} 秒、保守版</div></div>`;
+}
 const SAY = {
   tm: () => `${num(S.tm.n_win)} 組賺錢中`,
   tr: () => { const a = trAll(); return `${num(a.n)} 注 ${num(a.w)} 中${a.w ? '！' : '…'}`; },
@@ -253,10 +265,10 @@ const CARD = {
     <div class="kv"><div><span>目前最佳</span><b class="${cls(best && best.net)}">${best ? usd(best.net) : '—'}</b></div><div><span>報價來源</span><b class="${so === sn ? 'up' : 'dn'}">${so}/${sn} 正常</b></div>
     <div><span>本輪成交</span>${num(tm.round_trades)}</div><div><span>最新成交</span>${tm.last_trade ? hm(tm.last_trade) : '—'}</div></div></div>`; },
   tr: () => { const tr = S.tr, all = trAll(), liveOk = (tr.live || []).filter(m => m.ws).length, liveN = (tr.live || []).length, ne = nextEnd();
-    return `<div class="px tr${tr.up ? '' : ' stale'}" data-go="detail"><div class="flex"><div class="name"><b>TR</b>${NTR}<span class="cap">　5 分鐘盤模擬</span></div>${tr.up ? `<span class="tag gold">下一盤 <span data-end="${ne || ''}">—</span></span>` : '<span class="tag red">沒有回應</span>'}</div>
+    return `<div class="px tr${tr.up ? '' : ' stale'}" data-go="detail" data-dur="300"><div class="flex"><div class="name"><b>TR</b>${NTR}<span class="cap">　5 分鐘盤模擬</span></div>${tr.up ? `<span class="tag gold">下一盤 <span data-end="${ne || ''}">—</span></span>` : '<span class="tag red">沒有回應</span>'}</div>
     ${hp('對照組命中', all.w, all.n)}
     <div class="kv"><div><span>對照組損益</span><b class="${cls(all.pnl)}">${usd(all.pnl)}</b></div><div><span>盤口連線</span><b class="${liveOk === liveN && liveN ? 'up' : 'dn'}">${liveOk}/${liveN} 正常</b></div>
-    <div><span>已觀測</span>${num(all.windows)} 盤</div><div><span>每注</span>$${num((tr.rule || {}).stake_usd)}</div></div></div>`; },
+    <div><span>已觀測</span>${num(all.windows)} 盤</div><div><span>每注</span>$${num((tr.rule || {}).stake_usd)}</div></div></div>` + tr15Card(tr, ne); },
   sp: () => { const sp = S.sp, st = sp.stats || {}, net = spNet();
     return `<div class="px sp${sp.up ? '' : ' stale'}" data-go="detail"><div class="flex"><div class="name"><b>SP</b>${NSP}<span class="cap">　台股期現貨價差</span></div>${spTag(sp)}</div>
     ${hp('雷達符合', sp.radar_ok, sp.radar_n)}
@@ -479,7 +491,7 @@ $('view').addEventListener('click', (e) => { const s = e.target.closest('[data-l
   if (s) { if (s.dataset.lw) LG.win = +s.dataset.lw; else if (s.dataset.ld) LG.dur = +s.dataset.ld; else LG.lat = s.dataset.ll; try { localStorage.setItem('bkp_lg', JSON.stringify(LG)); } catch (x) {} const st = $('view').scrollTop; render(); $('view').scrollTop = st; return; }
   const w = e.target.closest('[data-who]'); if (w) { setWho(w.dataset.who); const keep = tab === 'home'; if (!keep) $('view').scrollTop = 0; render(); return; }
   const mn = e.target.closest('[data-mine]'); if (mn) { mineOpen = mn.dataset.mine; $('view').scrollTop = 0; render(); return; }
-  const g = e.target.closest('[data-go]'); if (g) { tab = g.dataset.go; $('view').scrollTop = 0; render(); } });
+  const g = e.target.closest('[data-go]'); if (g) { if (g.dataset.dur) { LG.dur = +g.dataset.dur; try { localStorage.setItem('bkp_lg', JSON.stringify(LG)); } catch (x) {} } tab = g.dataset.go; $('view').scrollTop = 0; render(); } });
 
 /* ---------- clock: countdowns and the connection line ---------- */
 function tick() {
