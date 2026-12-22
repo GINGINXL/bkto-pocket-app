@@ -297,7 +297,7 @@ function vTm() {
   <div class="sec"><span>報價來源 ${so}/${sn} 正常</span><span>綠燈＝正常</span></div>
   <div class="px"><div class="srcs">${Object.entries(tm.status || {}).map(([k, v]) => `<span><span class="led${v === '正常' ? '' : ' bad'}"></span>${esc(short[k] || k)}</span>`).join('')}</div></div>
   <div class="sec"><span>最近 ${num(tm.n_recent)} 筆成交的累計走勢</span><span></span></div><div class="px" id="spk"></div>
-  <div class="sec"><span>賺最多 TOP 5（每筆名目 $1,000）</span><span>${num(tm.n_win)}/${num(tm.n_ok)} 組賺錢</span></div>
+  <div class="sec"><span>賺最多 TOP 5（每筆名目 $${num(tm.notional || 200)}）</span><span>${num(tm.n_win)}/${num(tm.n_ok)} 組賺錢</span></div>
   <div class="px">${(tm.top || []).map((s, i) => rk(s, i + 1)).join('') || '<div class="cap">還沒有滿 30 筆的策略</div>'}</div>
   ${(tm.bottom || []).length ? `<div class="sec"><span>賠最多</span><span></span></div><div class="px">${tm.bottom.map(s => rk(s, '▼')).join('')}</div>` : ''}
   <div class="sec"><span>各市場（所有策略淨利加總）</span><span></span></div>
