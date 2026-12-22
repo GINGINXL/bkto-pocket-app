@@ -312,10 +312,15 @@ function ledgerHtml(tr) {
   const wins = [...new Set(L.map(g => g.win))].sort((a, b) => a - b); if (!wins.includes(LG.win)) LG.win = wins[0];
   const lat = tr.ledger_lat || {}, pick = (way) => L.find(g => g.way === way && g.win === LG.win && g.lat === LG.lat);
   const tile = (way, lab, sub) => { const g = pick(way); return g ? `<div class="tile"><div class="cap">${lab}</div><div class="cap">${sub}</div><div class="mid ${cls(g.pnl)}" style="margin:4px 0">${usd(g.pnl)}</div><div class="cap">${num(g.n)} 注 · 翻盤 ${num(g.w)} 次</div><div class="cap">投入 $${num(g.cost)} · 拿回 $${num(g.pay)}</div></div>` : `<div class="tile"><div class="cap">${lab}</div><div class="mu" style="font-size:16px">沒有資料</div></div>`; };
-  return `<div class="sec"><span>總賬（A、B 分開算 · 每注 $1 模擬）</span><span></span></div>
+  const hasBK = L.some(g => g.way === 'BK'), v = (tr.bkv || []).find(g => g.win === LG.win && g.lat === LG.lat);
+  const bkTile = () => { const g = pick('BK'); if (!g) return '';
+    return `<div class="tile" style="grid-column:1 / -1"><div class="flex"><div><div class="cap">BK版</div><div class="cap">做法 B 鬆開，且 K ≤${num(tr.bk_k)} 才下</div></div><div class="mid ${cls(g.pnl)}">${usd(g.pnl)}</div></div>
+      <div class="cap" style="margin-top:4px">${num(g.n)} 注 · 翻盤 ${num(g.w)} 次 · 投入 $${num(g.cost)} · 拿回 $${num(g.pay)}</div>
+      <div class="cap" style="margin-top:4px;color:var(--gold)">驗證期（${tr.bk_since ? md(tr.bk_since) : '—'} 起才算數）：${v ? `${num(v.n)} 注 · 翻盤 ${num(v.w)} 次 · <span class="${v.n ? cls(v.pnl) : 'mu'}">${v.n ? usd(v.pnl) : '還沒有單'}</span>` : '—'}</div></div>`; };
+  return `<div class="sec"><span>總賬（A、B、BK版 分開算 · 每注 $1 模擬）</span><span></span></div>
   <div class="seg">${wins.map(w => `<span data-lw="${w}"${w === LG.win ? ' class="on"' : ''}>最後 ${w} 秒</span>`).join('')}</div>
   <div class="seg"><i>延遲</i>${[['real', '保守'], ['fast', '樂觀']].map(([k, l]) => `<span data-ll="${k}"${k === LG.lat ? ' class="on"' : ''}>${lat[k] != null ? lat[k] + ' 秒 ' : ''}${l}</span>`).join('')}</div>
-  <div class="tiles" style="grid-template-columns:repeat(2,1fr)">${tile('A', '做法 A', 'K ≤' + num(tr.ledger_k) + ' 才下')}${tile('B', '做法 B', '鎖盤後鬆開就買')}</div>
+  <div class="tiles" style="grid-template-columns:repeat(2,1fr)">${tile('A', '做法 A', 'K ≤' + num(tr.ledger_k) + ' 才下')}${tile('B', '做法 B', '鎖盤後鬆開就買')}${hasBK ? bkTile() : ''}</div>
   <div class="note">各個秒數是同一批盤的不同設定，不能相加。每組目前只靠 1 到 2 次翻盤，還不能當成穩定獲利。${tr.ctrl ? `<br>對照（不篩選、收盤前 ${num((tr.rule || {}).lead_s)} 秒全下）：${num(tr.ctrl.n)} 注、中 ${num(tr.ctrl.w)} 次、<span class="${cls(tr.ctrl.pnl)}">${usd(tr.ctrl.pnl)}</span>` : ''}</div>`;
 }
 function betsHtml(tr) {
@@ -323,14 +328,14 @@ function betsHtml(tr) {
   const one = (way, lab) => { const g = B.find(x => x.way === way && x.win === LG.win && x.lat === LG.lat), L = g ? g.list : [];
     return `<div class="sec"><span>${lab} 最近下注</span><span>最後 ${LG.win} 秒 · ${LG.lat === 'real' ? '保守' : '樂觀'}</span></div>
     <div class="px feed">${L.map(([asset, end, sec, filled, avg, won, pnl, why]) => `<div><span class="mu">${md(end)}</span><span class="w">${esc(asset)}　前 ${num(sec)} 秒　${filled ? '買 ' + cent(avg) + (won ? '　<b class="up">翻盤</b>' : '　沒翻') : '<span class="mu">沒買到' + (why ? '：' + esc(why) : '') + '</span>'}</span><span class="${filled ? cls(pnl) : 'mu'}">${filled ? usd(pnl) : '—'}</span></div>`).join('') || '<div><span class="w mu">這一組還沒有下注</span></div>'}</div>`; };
-  return one('A', '做法 A') + one('B', '做法 B');
+  return one('A', '做法 A') + one('B', '做法 B') + (B.some(x => x.way === 'BK') ? one('BK', 'BK版') : '');
 }
 function flipsHtml(tr) {
   const F = tr.flips || [], st = tr.flip_stat; if (!st) return '';
   const got = (w) => w && w.length ? `<b class="up">有（${w.join('、')} 秒）</b>` : '<span class="mu">沒抓到</span>';
   return `<div class="sec"><span>翻盤紀錄（熱門邊 ≥70¢ 卻輸了）</span><span>${num(st.n)} 次 / ${num(st.markets)} 盤</span></div>
-  <div class="px feed">${F.map(f => `<div><span class="mu">${md(f.end)}</span><span class="w" style="white-space:normal;line-height:1.5">${esc(f.asset)}　前 ${num(f.at)} 秒熱門 ${cent(f.fav)}、冷門賣 ${f.und == null ? '—' : cent(f.und)}<br><span class="cap">A 抓到：${got(f.a)}　B 抓到：${got(f.b)}</span></span><span></span></div>`).join('') || '<div><span class="w mu">還沒有翻盤紀錄</span></div>'}</div>
-  <div class="note">全部 ${num(st.n)} 次翻盤裡，做法 A 買到 ${num(st.a)} 次、做法 B 買到 ${num(st.b)} 次（保守版，任一秒數有買到就算）。</div>`;
+  <div class="px feed">${F.map(f => `<div><span class="mu">${md(f.end)}</span><span class="w" style="white-space:normal;line-height:1.5">${esc(f.asset)}　前 ${num(f.at)} 秒熱門 ${cent(f.fav)}、冷門賣 ${f.und == null ? '—' : cent(f.und)}<br><span class="cap">A：${got(f.a)}　B：${got(f.b)}　BK版：${got(f.bk)}</span></span><span></span></div>`).join('') || '<div><span class="w mu">還沒有翻盤紀錄</span></div>'}</div>
+  <div class="note">全部 ${num(st.n)} 次翻盤裡，做法 A 買到 ${num(st.a)} 次、做法 B 買到 ${num(st.b)} 次${st.bk == null ? '' : '、BK版 買到 ' + num(st.bk) + ' 次'}（保守版，任一秒數有買到就算）。</div>`;
 }
 function vTr() {
   const tr = S.tr, rule = tr.rule || {}, ne = nextEnd();
