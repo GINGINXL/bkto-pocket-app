@@ -124,7 +124,12 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 0 20px}
 #pair .px{margin:0;width:100%;max-width:340px;padding:20px}
 #pair input{font:inherit;font-size:16px;width:100%;min-height:48px;margin:14px 0 10px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#0c1214;color:var(--ink)}
 #pair .act{width:100%;margin:0}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.enter{animation:enter .22s ease-out}
+@keyframes enter{from{opacity:0;transform:translateY(6px)}}
+.chg{border-radius:6px;animation:chg .9s ease-out}
+@keyframes chg{from{background:rgba(229,180,84,.42);box-shadow:0 0 0 5px rgba(229,180,84,.42)}}
+.still .enter,.still .chg{animation:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -222,21 +227,80 @@ function cave(R, x, y) {
   R(x + 18, y + 28, 34, 34, '#38210f'); R(x + 21, y + 31, 28, 31, '#0d0a12'); R(x + 16, y + 26, 38, 3, '#a06a44'); R(x + 16, y + 26, 3, 36, '#a06a44'); R(x + 51, y + 26, 3, 36, '#a06a44');
   [[26, 52], [40, 44], [32, 38], [43, 54]].forEach(q => R(x + q[0], y + q[1], 3, 3, '#ffd24a')); R(x + 54, y + 50, 14, 8, '#5c3a26'); R(x + 56, y + 46, 9, 4, '#ffd24a');
 }
+/* ---------- animation: 7 frames a second, drawn over a saved background; every movement means something ----------
+   walking = program answering, frozen = not answering, zZ = market closed, coin = a new trade or settlement */
+const REDUCE = matchMedia('(prefers-reduced-motion: reduce)');
+let ANIM = !REDUCE.matches; try { const a = localStorage.getItem('bkp_anim'); if (a) ANIM = a === '1'; } catch (e) {}
+const SCENES = [], COINS = {}, SEEN = {}, FR = {n: 0};
+document.documentElement.classList.toggle('still', !ANIM);
+function live(c, frame) {
+  const bg = mk(c.width, c.height); bg.getContext('2d').drawImage(c, 0, 0);
+  const o = {c, bg, frame}; SCENES.push(o); drawScene(o);
+}
+function drawScene(o) {
+  const g = o.c.getContext('2d'); g.drawImage(o.bg, 0, 0);
+  o.frame(g, (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), w, h); }, FR.n);
+}
+const SPR = {};
+function actor(g, id, x, y, flip) {
+  const c = SPR[id] || (SPR[id] = window.BKTO_CHARS.render(id, 1)); if (!flip) { g.drawImage(c, x, y); return; }
+  g.save(); g.translate(x + 32, y); g.scale(-1, 1); g.drawImage(c, 0, 0); g.restore();
+}
+function stroll(n, seed) {                                  // stand, walk right, stand, walk back
+  const t = (n + seed) % 120; if (t < 40) return [0, 0, t % 14 < 2 ? 1 : 0]; if (t < 56) return [(t - 40) / 2, 0, t % 2]; if (t < 104) return [8, 0, t % 14 < 2 ? 1 : 0]; return [8 - (t - 104) / 2, 1, t % 2];
+}
+function coin(R, k, x, y, n) {
+  const t = n - (COINS[k] == null ? -99 : COINS[k]); if (t < 0 || t > 14) return;
+  const w = [6, 4, 2, 4][t % 4], cy = y - t * 2; R(x - w / 2 - 1, cy - 1, w + 2, 8, '#5c3a10'); R(x - w / 2, cy, w, 6, '#ffd24a'); if (w > 2) R(x - w / 2 + 1, cy + 1, 1, 3, '#fff6c8');
+}
+function sky(R, n, W) {
+  for (let i = 0; i < 7; i++) if ((n + i * 9) % 34 < 5) R((i * 58 + 21) % W, 4 + (i * 13) % 32, 2, 2, '#fff6dc');
+  const t = n % 90; if (t < 9) for (let j = 0; j < 6; j++) R(W * .2 + t * 13 - j * 3, 5 + t * 3 - j * .7, 2, 1, j < 2 ? '#fffdf2' : '#7fa3b0');
+}
+function glints(R, x, y, n) { [[26, 52], [40, 44], [32, 38], [43, 54]].forEach(([a, b], i) => { if ((n + i * 7) % 28 < 4) { R(x + a + 1, y + b - 2, 1, 7, '#fffdf2'); R(x + a - 2, y + b + 1, 7, 1, '#fffdf2'); } }); }
+function panoFrame(g, R, n) {
+  sky(R, n, 390); const up = (k) => !S || !S[k] || S[k].up;
+  if (up('tm')) [12, 81].forEach((x, i) => { const f = (n + i) % 3; R(x, 90 + f, 3, 3 - f + 2, '#ff9a3d'); R(x + 1, 92 + f, 1, 3, '#fff04a'); });
+  if (up('tr')) { const a = n * .28; R(148 + Math.cos(a) * 15 - 1, 66 + Math.sin(a) * 15 - 1, 3, 3, '#ffffff'); }
+  const open = S && S.sp && S.sp.market_open;
+  Object.keys(CAST).forEach((k, i) => {
+    const asleep = k === 'sp' && !open, [dx, fl, dy] = ANIM && up(k) && !asleep ? stroll(n, i * 43) : [0, 0, asleep && ANIM && n % 20 < 10 ? 1 : 0];
+    actor(g, CAST[k].ch, 62 + i * 100 + Math.round(dx), 87 + dy, fl); if (up(k)) coin(R, k, 50 + i * 100, 78, n);
+    if (asleep && up(k)) for (let j = 0; j < 2; j++) { const t = (n + j * 13) % 26, x = 290 + t / 5, y = 84 - t; R(x, y, 5, 1, '#cfe3e6'); R(x + 3, y + 1, 1, 1, '#cfe3e6'); R(x + 2, y + 2, 1, 1, '#cfe3e6'); R(x + 1, y + 3, 1, 1, '#cfe3e6'); R(x, y + 4, 5, 1, '#cfe3e6'); }
+  });
+  glints(R, 312, 56, n); coin(R, 'm46', 347, 96, n);
+}
+function mineFrame(g, R, n) {
+  sky(R, n, 195); const bad = S && stOf((S.mine || {}).live46).level === 'red', [dx, fl, dy] = ANIM && !bad ? stroll(n, 0) : [0, 0, 0];
+  actor(g, 't1', 34 + Math.round(dx), 38 + dy, fl); if (!bad) glints(R, 66, 8, n); coin(R, 'm46', 101, 48, n);
+}
+setInterval(() => { if (!ANIM || document.hidden) return; FR.n++; SCENES.forEach(o => { if (o.c.isConnected) drawScene(o); }); }, 140);
+function news() {                                           // compare with the last reading; the first reading never fires
+  const L = (S.mine || {}).live46, r = (S.tr.results || [])[0], now = {tm: S.tm.last_trade, tr: r && r.end, sp: (S.sp.stats || {}).fills, m46: L && L.trades};
+  Object.keys(now).forEach(k => { if (now[k] == null) return; if (SEEN[k] != null && SEEN[k] !== now[k]) COINS[k] = FR.n; SEEN[k] = now[k]; });
+  if (!ANIM) SCENES.forEach(o => { if (o.c.isConnected) drawScene(o); });
+}
+const VAL = {};
+function flash() {                                          // highlight a number that just changed on the home page
+  document.querySelectorAll('[data-n]').forEach(e => { const k = e.dataset.n, t = e.textContent; if (VAL[k] != null && VAL[k] !== t) e.classList.add('chg'); VAL[k] = t; });
+}
+function setAnim(on) { ANIM = on; try { localStorage.setItem('bkp_anim', on ? '1' : '0'); } catch (e) {} document.documentElement.classList.toggle('still', !on); render(); }
+
 let PANO = null, MINE_ART = null;
 function pano() {                                          // the three houses and the mine; each one is a button
   if (PANO) return PANO;
   const c = mk(390, 132), [g, R] = nightLand(c, 88), el = document.createElement('div'); el.className = 'pano'; el.append(c);
   Object.keys(CAST).forEach((k, i) => {
-    g.drawImage(window.BKTO_BUILDINGS.render(CAST[k].bd, 1), 6 + i * 100, 40); g.drawImage(window.BKTO_CHARS.render(CAST[k].ch, 1), 64 + i * 100, 87);
+    g.drawImage(window.BKTO_BUILDINGS.render(CAST[k].bd, 1), 6 + i * 100, 40);
     el.insertAdjacentHTML('beforeend', `<button type="button" data-who="${k}" data-go="detail" aria-label="看${CAST[k].name}的明細" style="left:${(i * 100 + 2) / 3.9}%;width:${98 / 3.9}%"></button>`);
   });
   cave(R, 312, 56); el.insertAdjacentHTML('beforeend', `<button type="button" data-mine="46" aria-label="看 46金" style="left:${302 / 3.9}%;width:${88 / 3.9}%"></button>`);
-  return (PANO = el);
+  live(c, panoFrame); return (PANO = el);
 }
 function mineArt() {
   if (MINE_ART) return MINE_ART;
-  const c = mk(195, 84), [g, R] = nightLand(c, 56); cave(R, 66, 8); g.drawImage(window.BKTO_CHARS.render('t1', 1), 38, 38);
-  const el = document.createElement('div'); el.className = 'pano'; el.append(c); return (MINE_ART = el);
+  const c = mk(195, 84), [g, R] = nightLand(c, 56); cave(R, 66, 8);
+  const el = document.createElement('div'); el.className = 'pano'; el.append(c); live(c, mineFrame); return (MINE_ART = el);
 }
 function spark(el, h, a) {
   if (!a || a.length < 2) return;
@@ -262,7 +326,7 @@ const FEED = {
 const okLine = () => S.alerts.length ? `<span class="led ${S.alerts.some(a => a.level === 'red') ? 'bad' : 'warn'}"></span>警報 ${S.alerts.length} 則` : '<span class="led"></span>全部正常';
 const stOf = (L) => L ? (L.status || {label: L.mode || '—', level: 'grey', why: ''}) : {label: '沒在跑', level: 'red', why: '讀不到時神（程式停了或卡住）'};
 const homeRow = (k, o, title, sub, val, vc, lab, dur) => `<button type="button" class="row${o.up ? '' : ' stale'}" data-who="${k}" data-go="detail"${dur ? ` data-dur="${dur}"` : ''}><span class="av" data-av="${k}"></span>
-  <span class="g"><div class="ti"><span class="led ${ledOf(k)}"></span>${title}</div><div class="cap">${o.up ? sub : '沒有回應'}</div></span><span class="va ${vc}">${val}<div class="cap">${lab}</div></span>${GO}</button>`;
+  <span class="g"><div class="ti"><span class="led ${ledOf(k)}"></span>${title}</div><div class="cap">${o.up ? sub : '沒有回應'}</div></span><span class="va ${vc}"><span data-n="${k}${dur || ''}">${val}</span><div class="cap">${lab}</div></span>${GO}</button>`;
 function vHome() {
   const v = $('view'), tm = S.tm, tr = S.tr, sp = S.sp, L = (S.mine || {}).live46, st = stOf(L), best = (tm.top || [])[0], ct = tr.ctrl || {}, net = spNet(), ne = nextEnd(), P = pano();
   if (!$('hb')) { v.innerHTML = '<div id="hp"></div><div id="hb"></div>'; $('hp').append(P); }
@@ -271,7 +335,7 @@ function vHome() {
   const left = (t) => `下一盤 <span data-end="${t || ''}">—</span>`;
   $('hb').innerHTML = `
   <button type="button" class="px card" data-mine="46"><div class="flex"><span class="cap">46金 帳戶剩餘（真錢）</span>${stTag(st)}</div>
-    <div class="flex" style="align-items:flex-end;margin-top:3px"><div class="big">${L ? U(L.equity) : '—'}</div><div class="flex"><div class="mid ${L ? cls(L.pnl) : 'mu'}">${L ? (L.pnl > 0 ? '+' : '') + U(L.pnl) : '—'}</div>${GO}</div></div>
+    <div class="flex" style="align-items:flex-end;margin-top:3px"><div class="big" data-n="eq">${L ? U(L.equity) : '—'}</div><div class="flex"><div data-n="pnl" class="mid ${L ? cls(L.pnl) : 'mu'}">${L ? (L.pnl > 0 ? '+' : '') + U(L.pnl) : '—'}</div>${GO}</div></div>
     <div class="cap" style="margin-top:5px">${L ? `起始 ${U(L.start)}，${num(L.trades)} 筆真錢成交` : esc(st.why)}</div></button>
   <div class="sec"><span>模擬程式</span><button type="button" class="link" data-go="alert" style="color:var(--mute)">${okLine()}</button></div>
   <div class="px list">
@@ -282,7 +346,7 @@ function vHome() {
   </div>
   <div class="sec"><span>時神最新成交</span><button type="button" class="link" data-who="tm" data-go="detail">看明細</button></div><div class="px feed">${FEED.tm() || '<div><span class="w mu">還沒有動態</span></div>'}</div>
   <div class="note">三個程式都只是模擬，不下真單；只有 46金是真錢帳戶。${win ? `15 分盤的做法 B 是最後 ${win} 秒、保守版。` : ''}</div>`;
-  v.querySelectorAll('[data-av]').forEach(e => e.append(head(e.dataset.av)));
+  v.querySelectorAll('[data-av]').forEach(e => e.append(head(e.dataset.av))); flash();
 }
 
 function vTm() {
@@ -453,6 +517,9 @@ function vSys() {
   const box = (h) => `<div class="px" style="padding:2px 14px;margin-top:-1px">${h.replace('border-top:1px solid var(--line)', '')}</div>`;
   $('view').innerHTML = `<div class="sec"><span>連線</span></div>${box(r('這台 Mac', APP ? '從外網連回來' : '在同一台電腦上看', '<span class="led"></span>已連上') + r('畫面更新', '自動抓新資料', '每 4 秒') + (APP ? r('外網通道', '位址換了會自動找新的', 'Cloudflare') : ''))}
   <button type="button" class="act" id="now"${nowMsg ? ' disabled' : ''}>${nowMsg || '立即更新'}</button>
+  <div class="sec"><span>動畫</span></div>
+  <div class="seg"><button type="button" data-an="1" aria-pressed="${ANIM}"${ANIM ? ' class="on"' : ''}>開啟</button><button type="button" data-an="0" aria-pressed="${!ANIM}"${ANIM ? '' : ' class="on"'}>關閉（省電）</button></div>
+  <div class="note">走動：程式有回應。停住變暗：沒有回應。zZ：休市。跳金幣：有新成交或新結算。</div>
   <div class="sec"><span>資料來源</span><span>多久讀一次</span></div>${box([['tm', '5 秒'], ['tr', '2 秒'], ['sp', '10 秒']].map(([k, t]) => r(`<span class="led ${S[k].up ? '' : 'bad'}"></span>${CAST[k].name}`, age(S[k]), t)).join('') + r(`<span class="led ${L && L.ok ? '' : 'bad'}"></span>46金`, L && L.last_ok ? '最後同步 ' + esc(String(L.last_ok).slice(11, 16)) : '還沒讀到', '5 秒'))}
   <div class="sec"><span>警報規則</span></div>${box(r('程式沒有回應', '時神、攤主 20 秒；獵人 40 秒', '紅燈', 'dn') + r('報價來源異常、觀測器停了', '時神、逆轉攤主', '紅燈', 'dn') + r('46金斷線或停機', '真錢帳戶', '紅燈', 'dn') + r('獵人開盤中沒掃描', '超過 3 分鐘', '紅燈', 'dn') + r('時神沒有新成交', '超過 30 分鐘', '黃燈', 'gd') + r('盤口斷線、獵人回報錯誤', '逆轉攤主、價差獵人', '黃燈', 'gd'))}
   <div class="sec"><span>安全</span></div>${box(r('操作權限', '不能下單，也不能改設定', '只能看') + r('配對', '換手機要重新掃 QR Code', '已配對') + r('推播通知', '警報只顯示在 App 裡', '沒有'))}`;
@@ -461,13 +528,16 @@ function vSys() {
     show('更新中…'); await refresh(); show(lastOk > t ? '已更新' : '更新失敗，請稍後再試'); setTimeout(() => show(''), 1500); };
 }
 
+let lastPg = '';
 function render() {
   drawTabs();
   if (!S) { $('view').innerHTML = `<div class="note" style="margin-top:30px">${esc(connErr || '讀取中…')}</div>`; return; }
   ({home: vHome, detail: vDetail, alert: vAlert, mine: vMine, sys: vSys})[tab]();
+  const pg = tab + who + mineOpen; if (pg !== lastPg) { lastPg = pg; const v = $('view'); v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); }
   tick();
 }
-$('view').addEventListener('click', (e) => { const s = e.target.closest('[data-lw],[data-ll],[data-ld]');
+$('view').addEventListener('click', (e) => { const an = e.target.closest('[data-an]'); if (an) { setAnim(an.dataset.an === '1'); return; }
+  const s = e.target.closest('[data-lw],[data-ll],[data-ld]');
   if (s) { if (s.dataset.lw) LG.win = +s.dataset.lw; else if (s.dataset.ld) LG.dur = +s.dataset.ld; else LG.lat = s.dataset.ll; try { localStorage.setItem('bkp_lg', JSON.stringify(LG)); } catch (x) {} const st = $('view').scrollTop; render(); $('view').scrollTop = st; return; }
   const b = e.target.closest('[data-who],[data-mine],[data-go]'); if (!b) return; const d = b.dataset;
   if (d.who) setWho(d.who);
@@ -516,7 +586,7 @@ async function refresh() {
     const r = await fetch(API + '/api/state', {headers: {'X-BKP-Token': TOK}, cache: 'no-store', signal: ctl.signal}); clearTimeout(to);
     if (r.status === 401) { connErr = '配對碼不對'; pairing(true); return; }
     if (!r.ok) throw new Error(r.status);
-    S = await r.json(); OFF = S.now - Date.now() / 1000; lastOk = Date.now(); connErr = ''; pairing(false); if (held) pend = true; else render();
+    S = await r.json(); OFF = S.now - Date.now() / 1000; lastOk = Date.now(); connErr = ''; news(); pairing(false); if (held) pend = true; else render();
   } catch (e) {
     connErr = APP ? '連不到 Mac（睡著或沒開）' : '連不到 BKTO-HQ';
     if (APP && Date.now() - lastFind > 60000) findEndpoint();          // the outside address changes when the tunnel restarts
