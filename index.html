@@ -416,7 +416,7 @@ function ledgerHtml(tr) {
   const bkTile = () => { const g = pick('BK'); if (!g) return '';
     return `<div class="tile" style="grid-column:1 / -1"><div class="flex"><div><div class="cap">BK版</div><div class="cap">做法 B 鬆開，且 K ≤${num(tr.bk_k)} 才下</div></div><div class="mid ${cls(g.pnl)}">${usd(g.pnl)}</div></div>
       <div class="cap" style="margin-top:4px">${num(g.n)} 注 · 翻盤 ${num(g.w)} 次 · 投入 $${num(g.cost)} · 拿回 $${num(g.pay)}</div>
-      <div class="cap" style="margin-top:4px;color:var(--gold)">驗證期（${tr.bk_since ? md(tr.bk_since) : '—'} 起才算數）：${v ? `${num(v.n)} 注 · 翻盤 ${num(v.w)} 次 · <span class="${v.n ? cls(v.pnl) : 'mu'}">${v.n ? usd(v.pnl) : '還沒有單'}</span>` : '—'}</div></div>`; };
+      <div class="cap" style="margin-top:4px;color:var(--gold)">驗證期（${(v && v.since) || tr.bk_since ? md((v && v.since) || tr.bk_since) : '—'} 起才算數）：${v ? `${num(v.n)} 注 · 翻盤 ${num(v.w)} 次 · <span class="${v.n ? cls(v.pnl) : 'mu'}">${v.n ? usd(v.pnl) : '還沒有單'}</span>` : '—'}</div></div>`; };
   return `<div class="sec"><span>總賬（A、B、BK版 分開算 · 每注 $1 模擬）</span><span></span></div>
   <div class="sec" style="margin-bottom:6px"><span class="cap">收盤前最後幾秒</span></div>
   <div class="seg">${wins.map(w => `<button type="button" data-lw="${w}" aria-pressed="${w === LG.win}"${w === LG.win ? ' class="on"' : ''}>${w} 秒</button>`).join('')}</div>
