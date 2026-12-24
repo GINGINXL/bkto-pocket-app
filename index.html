@@ -364,7 +364,7 @@ function vHome() {
   const v = $('view'), tm = S.tm, tr = S.tr, sp = S.sp, L = (S.mine || {}).live46, st = stOf(L), best = (tm.top || [])[0], ct = tr.ctrl || {}, net = spNet(), ne = nextEnd(), P = pano();
   if (!$('hb')) { v.innerHTML = '<div id="hp"></div><div id="hb"></div>'; $('hp').append(P); }
   P.querySelectorAll('[data-who]').forEach(b => b.classList.toggle('off', !(S[b.dataset.who] || {}).up)); P.querySelector('[data-mine]').classList.toggle('off', st.level === 'red');
-  const q = tr.d15, led15 = q && (q.ledger || []), win = led15 && led15.length ? Math.max(...led15.map(g => g.win)) : null, b15 = win ? led15.find(g => g.way === 'B' && g.win === win && g.lat === 'real') || {} : null;
+  const q = tr.d15, led15 = q && (q.ledger || []), win = led15 && led15.length ? Math.max(...led15.filter(g => g.way === 'B').map(g => g.win)) : null, b15 = win ? led15.find(g => g.way === 'B' && g.win === win && g.lat === 'real') || {} : null;
   const left = (t) => `下一盤 <span data-end="${t || ''}">—</span>`;
   $('hb').innerHTML = `
   <button type="button" class="px card" data-mine="46"><div class="flex"><span class="cap">46金 帳戶剩餘（真錢）</span>${stTag(st)}</div>
@@ -407,28 +407,30 @@ function vTm() {
 }
 
 let LG = {win: 4, lat: 'real', dur: 300}; try { Object.assign(LG, JSON.parse(localStorage.getItem('bkp_lg') || '{}')); } catch (e) {}
+const ownWin = (L, way) => { const w = [...new Set(L.filter(g => g.way === way).map(g => g.win))]; return w.includes(LG.win) ? LG.win : w[0]; };      // 15 分鐘盤的 B、BK版 有自己的秒數，不跟按鈕
 function ledgerHtml(tr) {
   const L = tr.ledger || []; if (!L.length) return '';
-  const wins = [...new Set(L.map(g => g.win))].sort((a, b) => a - b); if (!wins.includes(LG.win)) LG.win = wins[0];
-  const lat = tr.ledger_lat || {}, pick = (way) => L.find(g => g.way === way && g.win === LG.win && g.lat === LG.lat);
+  const wins = [...new Set(L.filter(g => g.way === 'A').map(g => g.win))].sort((a, b) => a - b); if (!wins.includes(LG.win)) LG.win = wins[0];
+  const bw = ownWin(L, 'BK'), b1 = ownWin(L, 'B');
+  const lat = tr.ledger_lat || {}, pick = (way) => L.find(g => g.way === way && g.win === ownWin(L, way) && g.lat === LG.lat);
   const tile = (way, lab, sub) => { const g = pick(way); return g ? `<div class="tile"><div class="cap">${lab}</div><div class="cap">${sub}</div><div class="mid ${cls(g.pnl)}" style="margin:4px 0">${usd(g.pnl)}</div><div class="cap">${num(g.n)} 注 · 翻盤 ${num(g.w)} 次</div><div class="cap">投入 $${num(g.cost)} · 拿回 $${num(g.pay)}</div></div>` : `<div class="tile"><div class="cap">${lab}</div><div class="mu" style="font-size:16px">沒有資料</div></div>`; };
-  const hasBK = L.some(g => g.way === 'BK'), v = (tr.bkv || []).find(g => g.win === LG.win && g.lat === LG.lat);
-  const bkTile = () => { const g = pick('BK'); if (!g) return '';
-    return `<div class="tile" style="grid-column:1 / -1"><div class="flex"><div><div class="cap">BK版</div><div class="cap">做法 B 鬆開，且 K ≤${num(tr.bk_k)} 才下</div></div><div class="mid ${cls(g.pnl)}">${usd(g.pnl)}</div></div>
+  const hasBK = L.some(g => g.way === 'BK'), v = (tr.bkv || []).find(g => g.win === bw && g.lat === LG.lat);
+  const bkTile = () => { const g = L.find(x => x.way === 'BK' && x.win === bw && x.lat === LG.lat); if (!g) return '';
+    return `<div class="tile" style="grid-column:1 / -1"><div class="flex"><div><div class="cap">BK版（最後 ${bw} 秒）</div><div class="cap">做法 B 鬆開，且 K ≤${num(tr.bk_k)} 才下</div></div><div class="mid ${cls(g.pnl)}">${usd(g.pnl)}</div></div>
       <div class="cap" style="margin-top:4px">${num(g.n)} 注 · 翻盤 ${num(g.w)} 次 · 投入 $${num(g.cost)} · 拿回 $${num(g.pay)}</div>
       <div class="cap" style="margin-top:4px;color:var(--gold)">驗證期（${(v && v.since) || tr.bk_since ? md((v && v.since) || tr.bk_since) : '—'} 起才算數）：${v ? `${num(v.n)} 注 · 翻盤 ${num(v.w)} 次 · <span class="${v.n ? cls(v.pnl) : 'mu'}">${v.n ? usd(v.pnl) : '還沒有單'}</span>` : '—'}</div></div>`; };
   return `<div class="sec"><span>總賬（A、B、BK版 分開算 · 每注 $1 模擬）</span><span></span></div>
-  <div class="sec" style="margin-bottom:6px"><span class="cap">收盤前最後幾秒</span></div>
+  <div class="sec" style="margin-bottom:6px"><span class="cap">收盤前最後幾秒${b1 === LG.win ? '' : '（只切換做法 A）'}</span></div>
   <div class="seg">${wins.map(w => `<button type="button" data-lw="${w}" aria-pressed="${w === LG.win}"${w === LG.win ? ' class="on"' : ''}>${w} 秒</button>`).join('')}</div>
   <div class="sec" style="margin-bottom:6px"><span class="cap">下單延遲</span></div>
   <div class="seg">${[['real', '保守'], ['fast', '樂觀']].map(([k, l]) => `<button type="button" data-ll="${k}" aria-pressed="${k === LG.lat}"${k === LG.lat ? ' class="on"' : ''}>${l}${lat[k] != null ? ' ' + lat[k] + ' 秒' : ''}</button>`).join('')}</div>
-  <div class="tiles" style="grid-template-columns:repeat(2,1fr)">${tile('A', '做法 A', 'K ≤' + num(tr.ledger_k) + ' 才下')}${tile('B', '做法 B', '鎖盤後鬆開就買')}${hasBK ? bkTile() : ''}</div>
+  <div class="tiles" style="grid-template-columns:repeat(2,1fr)">${tile('A', '做法 A', 'K ≤' + num(tr.ledger_k) + ' 才下')}${tile('B', '做法 B' + (b1 === LG.win ? '' : '（最後 ' + b1 + ' 秒）'), '鎖盤後鬆開就買')}${hasBK ? bkTile() : ''}</div>
   <div class="note">各個秒數是同一批盤的不同設定，不能相加。${LG.dur === 900 ? '15 分鐘盤從 12/22 才開始收，資料還很少。' : '每組目前只靠 1 到 2 次翻盤，還不能當成穩定獲利。'}${tr.ctrl ? `<br>對照（不篩選、收盤前 ${num((tr.rule || {}).lead_s)} 秒全下）：${num(tr.ctrl.n)} 注、中 ${num(tr.ctrl.w)} 次、<span class="${cls(tr.ctrl.pnl)}">${usd(tr.ctrl.pnl)}</span>` : ''}</div>`;
 }
 function betsHtml(tr) {
   const B = tr.bets || []; if (!B.length) return '';
-  const one = (way, lab) => { const g = B.find(x => x.way === way && x.win === LG.win && x.lat === LG.lat), L = g ? g.list : [];
-    return `<div class="sec"><span>${lab} 最近下注</span><span>最後 ${LG.win} 秒 · ${LG.lat === 'real' ? '保守' : '樂觀'}</span></div>
+  const one = (way, lab) => { const wn = ownWin(B, way), g = B.find(x => x.way === way && x.win === wn && x.lat === LG.lat), L = g ? g.list : [];
+    return `<div class="sec"><span>${lab} 最近下注</span><span>最後 ${wn} 秒 · ${LG.lat === 'real' ? '保守' : '樂觀'}</span></div>
     <div class="px feed">${L.map(([asset, end, sec, filled, avg, won, pnl, why]) => `<div><span class="mu">${md(end)}</span><span class="w">${esc(asset)}　前 ${num(sec)} 秒　${filled ? '買 ' + cent(avg) + (won ? '　<b class="up">翻盤</b>' : '　沒翻') : '<span class="mu">沒買到' + (why ? '：' + esc(why) : '') + '</span>'}</span><span class="${filled ? cls(pnl) : 'mu'}">${filled ? usd(pnl) : '—'}</span></div>`).join('') || '<div><span class="w mu">這一組還沒有下注</span></div>'}</div>`; };
   return one('A', '做法 A') + one('B', '做法 B') + (B.some(x => x.way === 'BK') ? one('BK', 'BK版') : '');
 }
