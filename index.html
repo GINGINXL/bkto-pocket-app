@@ -424,7 +424,7 @@ function ledgerHtml(tr) {
   <div class="seg">${wins.map(w => `<button type="button" data-lw="${w}" aria-pressed="${w === LG.win}"${w === LG.win ? ' class="on"' : ''}>${w} 秒</button>`).join('')}</div>
   <div class="sec" style="margin-bottom:6px"><span class="cap">下單延遲</span></div>
   <div class="seg">${[['real', '保守'], ['fast', '樂觀']].map(([k, l]) => `<button type="button" data-ll="${k}" aria-pressed="${k === LG.lat}"${k === LG.lat ? ' class="on"' : ''}>${l}${lat[k] != null ? ' ' + lat[k] + ' 秒' : ''}</button>`).join('')}</div>
-  <div class="tiles" style="grid-template-columns:repeat(2,1fr)">${tile('A', '做法 A', 'K ≤' + num(tr.ledger_k) + ' 才下')}${tile('B', '做法 B' + (b1 === LG.win ? '' : '（最後 ' + b1 + ' 秒）'), '鎖盤後鬆開就買')}${hasBK ? bkTile() : ''}</div>
+  <div class="tiles" style="grid-template-columns:repeat(2,1fr)">${tile('A', '做法 A', 'K ≤' + num(tr.ledger_k) + ' 才下')}${tile('B', '做法 B' + (b1 === LG.win ? '' : '（最後 ' + b1 + ' 秒）'), '鎖盤後鬆開就買')}${hasBK ? bkTile() : ''}${L.some(g => g.way === 'BKL') ? tile('BKL', 'BK 寬版（最後 ' + ownWin(L, 'BKL') + ' 秒）', '做法 B 鬆開，且 K ≤1.5') : ''}</div>
   <div class="note">各個秒數是同一批盤的不同設定，不能相加。${LG.dur === 900 ? '15 分鐘盤從 12/22 才開始收，資料還很少。' : '每組目前只靠 1 到 2 次翻盤，還不能當成穩定獲利。'}${tr.ctrl ? `<br>對照（不篩選、收盤前 ${num((tr.rule || {}).lead_s)} 秒全下）：${num(tr.ctrl.n)} 注、中 ${num(tr.ctrl.w)} 次、<span class="${cls(tr.ctrl.pnl)}">${usd(tr.ctrl.pnl)}</span>` : ''}</div>`;
 }
 function betsHtml(tr) {
@@ -432,7 +432,7 @@ function betsHtml(tr) {
   const one = (way, lab) => { const wn = ownWin(B, way), g = B.find(x => x.way === way && x.win === wn && x.lat === LG.lat), L = g ? g.list : [];
     return `<div class="sec"><span>${lab} 最近下注</span><span>最後 ${wn} 秒 · ${LG.lat === 'real' ? '保守' : '樂觀'}</span></div>
     <div class="px feed">${L.map(([asset, end, sec, filled, avg, won, pnl, why]) => `<div><span class="mu">${md(end)}</span><span class="w">${esc(asset)}　前 ${num(sec)} 秒　${filled ? '買 ' + cent(avg) + (won ? '　<b class="up">翻盤</b>' : '　沒翻') : '<span class="mu">沒買到' + (why ? '：' + esc(why) : '') + '</span>'}</span><span class="${filled ? cls(pnl) : 'mu'}">${filled ? usd(pnl) : '—'}</span></div>`).join('') || '<div><span class="w mu">這一組還沒有下注</span></div>'}</div>`; };
-  return one('A', '做法 A') + one('B', '做法 B') + (B.some(x => x.way === 'BK') ? one('BK', 'BK版') : '');
+  return one('A', '做法 A') + one('B', '做法 B') + (B.some(x => x.way === 'BK') ? one('BK', 'BK版') : '') + (B.some(x => x.way === 'BKL') ? one('BKL', 'BK 寬版') : '');
 }
 function flipsHtml(tr) {
   const F = tr.flips || [], st = tr.flip_stat; if (!st) return '';
