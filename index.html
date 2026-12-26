@@ -11,9 +11,9 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <title>BKTO-HQ</title>
-<script src="characters.js?v=3"></script>
-<script src="buildings.js?v=3"></script>
-<script src="skills.js?v=1"></script>
+<script src="characters.js?v=4"></script>
+<script src="buildings.js?v=4"></script>
+<script src="skills.js?v=2"></script>
 <style>
 :root{--bg:#10171a;--panel:#182226;--press:#223036;--line:#2b393e;--ink:#e9ece6;--mute:#93a4a7;--up:#5cc792;--dn:#ef7b6c;--gold:#e5b454;--goldink:#1b1606;--cy:#7fc4d6;--tl:#78cdbb;--warn:#e5b454}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -40,7 +40,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 0 20px}
 .name{font-size:18px;font-weight:600}
 .name b{font-size:12px;padding:1px 6px;margin-right:8px;border-radius:5px;color:var(--cy);background:rgba(127,196,214,.14);vertical-align:2px}
 .name .cap{font-weight:400}
-.tr .name b{color:var(--gold);background:rgba(229,180,84,.15)} .sp .name b{color:var(--tl);background:rgba(120,205,187,.14)}
+.tr .name b{color:var(--gold);background:rgba(229,180,84,.15)} .cl .name b{color:#ff8fbd;background:rgba(255,95,162,.16)} .sp .name b{color:var(--tl);background:rgba(120,205,187,.14)}
 .flex{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .big{font-size:36px;font-weight:600;line-height:1.15}
 .mid{font-size:21px;font-weight:600;line-height:1.25}
@@ -96,6 +96,10 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 0 20px}
 .seg.who button{display:flex;align-items:center;justify-content:center;font-size:14px}
 .seg.who .on .led{box-shadow:0 0 0 2px var(--goldink)}
 .seg.who{margin-bottom:16px}
+.seg.who button{padding:0 2px;font-size:13px}.seg.who .led{margin-right:5px}
+.duel{display:grid;grid-template-columns:1fr 1px 1fr;gap:0 14px;margin-top:12px}.duel>i{background:var(--line)}
+.duel .hd2{display:flex;align-items:center;gap:9px;margin-bottom:8px}.duel .hd2 b{display:block;font-size:15px}
+.duel .kv2{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-top:1px solid var(--line)}.duel .kv2 span{color:var(--mute)}
 .row{display:flex;align-items:center;gap:11px;width:100%;min-height:64px;padding:10px 14px;border-top:1px solid var(--line);transition:background .12s}
 .row:first-child{border-top:0}
 .row:active,.card:active{background:var(--press)}
@@ -160,15 +164,15 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 0 20px}
 'use strict';
 const REPO = 'GINGINXL/bkto-pocket-app';
 const APP = location.hostname.endsWith('github.io');      // phone-app mode: static page, finds the Mac through endpoint.json
-const NTM = '時神', NTR = '逆轉攤主', NSP = '價差獵人';
+const NTM = '時神', NTR = '逆轉攤主', NSP = '價差獵人', NCL = '影分身';
 let API = '', TOK = '', S = null, OFF = 0, lastOk = 0, lastFind = 0, tab = 'home', connErr = '';
 let mineOpen = '';
 let who = 'tm'; try { who = localStorage.getItem('bkp_who') || 'tm'; } catch (e) {}
 (function () {                                             // #sp = that character's detail, #home-sp = home on that character, #alert
-  const h = location.hash.slice(1), m = h.match(/^(home-)?(tm|tr|sp)$/);
+  const h = location.hash.slice(1), m = h.match(/^(home-)?(tm|tr|sp|cl)$/);
   if (m) { who = m[2]; tab = m[1] ? 'home' : 'detail'; } else if (h === 'alert' || h === 'mine' || h === 'sys') tab = h; else if (h === 'mine-46') { tab = 'mine'; mineOpen = '46'; }
 })();
-if (!['tm', 'tr', 'sp'].includes(who)) who = 'tm';
+if (!['tm', 'tr', 'sp', 'cl'].includes(who)) who = 'tm';
 (function () {
   const k = new URLSearchParams(location.search).get('k');
   try { if (k) localStorage.setItem('bkp_k', k); TOK = k || localStorage.getItem('bkp_k') || ''; } catch (e) { TOK = k || ''; }
@@ -212,7 +216,8 @@ function drawTabs() {
 }
 
 /* ---------- cast, top tabs and one scene per character (each built once) ---------- */
-const CAST = {tm: {name: NTM, tag: 'TM', ch: 't1', bd: 'ta', place: '神殿'}, tr: {name: NTR, tag: 'TR', ch: 'r1', bd: 'rd', place: '賭場'}, sp: {name: NSP, tag: 'SP', ch: 'h4', bd: 'hb', place: '公會'}};
+const CAST = {tm: {name: NTM, tag: 'TM', ch: 't1', bd: 'ta', place: '神殿'}, tr: {name: NTR, tag: 'TR', ch: 'r1', bd: 'rd', place: '賭場'}, sp: {name: NSP, tag: 'SP', ch: 'h4', bd: 'hb', place: '公會'}, cl: {name: NCL, tag: 'CL', ch: 'c1', bd: 'ca', place: '道場'}};
+const HX = (i) => 3 + i * 77;                              // left edge of house i in the night scene (4 houses + mine = 390 px)
 const HEADS = {};
 function setWho(k) { who = k; try { localStorage.setItem('bkp_who', k); } catch (e) {} }
 function ledOf(k) {
@@ -257,7 +262,16 @@ function drawScene(o) {
   const g = o.c.getContext('2d'); g.drawImage(o.bg, 0, 0);
   o.frame(g, (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), w, h); }, FR.n);
 }
-const SPR = {};
+const SPR = {}, TINT = {};
+function shadowOf(id) {                                     // violet copy of a sprite, used for the clones
+  if (TINT[id]) return TINT[id]; const c = mk(32, 40), g = c.getContext('2d'); g.drawImage(window.BKTO_CHARS.render(id, 1), 0, 0);
+  g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(138,111,192,.55)'; g.fillRect(0, 0, 32, 40); return (TINT[id] = c);
+}
+function clones(g, R, id, x, y, n) {                         // split in two, stand, merge again
+  const t = n % 70, d = t < 12 ? t : t < 52 ? 12 : t < 64 ? 64 - t : 0; if (!d) return;
+  g.globalAlpha = .75; g.drawImage(shadowOf(id), x - d, y - 2); g.drawImage(shadowOf(id), x + d, y - 2); g.globalAlpha = 1;
+  if (t < 5 || t > 59) for (let i = 0; i < 6; i++) R(x + 6 + (i * 11) % 24, y + 6 + (i * 7) % 26, 4, 4, i % 2 ? '#e4e8f2' : '#b9a3e6');
+}
 function actor(g, id, x, y, flip) {
   const c = SPR[id] || (SPR[id] = window.BKTO_CHARS.render(id, 1)); if (!flip) { g.drawImage(c, x, y); return; }
   g.save(); g.translate(x + 32, y); g.scale(-1, 1); g.drawImage(c, 0, 0); g.restore();
@@ -276,15 +290,17 @@ function sky(R, n, W) {
 function glints(R, x, y, n) { [[26, 52], [40, 44], [32, 38], [43, 54]].forEach(([a, b], i) => { if ((n + i * 7) % 28 < 4) { R(x + a + 1, y + b - 2, 1, 7, '#fffdf2'); R(x + a - 2, y + b + 1, 7, 1, '#fffdf2'); } }); }
 function panoFrame(g, R, n) {
   sky(R, n, 390); const up = (k) => !S || !S[k] || S[k].up;
-  if (up('tm')) [12, 81].forEach((x, i) => { const f = (n + i) % 3; R(x, 90 + f, 3, 3 - f + 2, '#ff9a3d'); R(x + 1, 92 + f, 1, 3, '#fff04a'); });
-  if (up('tr')) { const a = n * .28; if (Math.sin(a) < .5) R(148 + Math.cos(a) * 15 - 1, 66 + Math.sin(a) * 15 - 1, 3, 3, '#ffffff'); }
+  if (up('tm')) [HX(0) + 6, HX(0) + 75].forEach((x, i) => { const f = (n + i) % 3; R(x, 90 + f, 3, 3 - f + 2, '#ff9a3d'); R(x + 1, 92 + f, 1, 3, '#fff04a'); });
+  if (up('tr')) { const a = n * .28; if (Math.sin(a) < .5) R(HX(1) + 42 + Math.cos(a) * 15 - 1, 66 + Math.sin(a) * 15 - 1, 3, 3, '#ffffff'); }
   const open = S && S.sp && S.sp.market_open;
   Object.keys(CAST).forEach((k, i) => {
     const asleep = k === 'sp' && !open, [dx, fl, dy] = ANIM && up(k) && !asleep ? stroll(n, i * 43) : [0, 0, asleep && ANIM && n % 20 < 10 ? 1 : 0];
-    actor(g, CAST[k].ch, 62 + i * 100 + Math.round(dx), 87 + dy, fl); if (up(k)) coin(R, k, 50 + i * 100, 78, n);
-    if (asleep && up(k)) for (let j = 0; j < 2; j++) { const t = (n + j * 13) % 26, x = 290 + t / 5, y = 84 - t; R(x, y, 5, 1, '#cfe3e6'); R(x + 3, y + 1, 1, 1, '#cfe3e6'); R(x + 2, y + 2, 1, 1, '#cfe3e6'); R(x + 1, y + 3, 1, 1, '#cfe3e6'); R(x, y + 4, 5, 1, '#cfe3e6'); }
+    const x = HX(i) + (k === 'cl' ? 34 : 46);
+    if (k === 'cl' && ANIM && up(k)) { clones(g, R, 'c1', x, 87, n); actor(g, 'c1', x, 87); } else actor(g, CAST[k].ch, x + Math.round(dx), 87 + dy, fl);
+    if (up(k)) coin(R, k, HX(i) + 40, 78, n);
+    if (asleep && up(k)) for (let j = 0; j < 2; j++) { const t = (n + j * 13) % 26, x = HX(i) + 74 + t / 5, y = 84 - t; R(x, y, 5, 1, '#cfe3e6'); R(x + 3, y + 1, 1, 1, '#cfe3e6'); R(x + 2, y + 2, 1, 1, '#cfe3e6'); R(x + 1, y + 3, 1, 1, '#cfe3e6'); R(x, y + 4, 5, 1, '#cfe3e6'); }
   });
-  glints(R, 312, 56, n); coin(R, 'm46', 347, 96, n);
+  glints(R, 316, 56, n); coin(R, 'm46', 351, 96, n);
 }
 function mineFrame(g, R, n) {
   sky(R, n, 195); const bad = S && stOf((S.mine || {}).live46).level === 'red', [dx, fl, dy] = ANIM && !bad ? stroll(n, 0) : [0, 0, 0];
@@ -292,7 +308,7 @@ function mineFrame(g, R, n) {
 }
 setInterval(() => { if (!ANIM || document.hidden) return; FR.n++; SCENES.forEach(o => { if (o.c.isConnected) drawScene(o); }); }, 140);
 function news() {                                           // compare with the last reading; the first reading never fires
-  const L = (S.mine || {}).live46, r = (S.tr.bets || []).find(b => b.won != null), now = {tm: S.tm.last_trade, tr: r && r.end, sp: (S.sp.stats || {}).fills, m46: L && L.trades};
+  const L = (S.mine || {}).live46, r = (S.tr.bets || []).find(b => b.won != null), now = {tm: S.tm.last_trade, tr: r && r.end, sp: (S.sp.stats || {}).fills, cl: (S.cl.me || {}).settled, m46: L && L.trades};
   Object.keys(now).forEach(k => { if (now[k] == null) return; if (SEEN[k] != null && SEEN[k] !== now[k]) COINS[k] = FR.n; SEEN[k] = now[k]; });
   if (!ANIM) SCENES.forEach(o => { if (o.c.isConnected) drawScene(o); });
 }
@@ -309,11 +325,13 @@ const OM = {}; let lastAuto = 0;
 function omens() {                                          // real events pick the skill; only on the home page, simulators at most once a minute
   const tm = S.tm, tr = S.tr, st = S.sp.stats || {}, L = (S.mine || {}).live46, bets = (tr.bets || []).filter(b => b.won != null);
   const end = bets.reduce((m, b) => Math.max(m, b.end), 0), last = bets.filter(b => b.end === end), code = L && L.status && L.status.code, red = L && L.status && L.status.level === 'red';
-  const now = {tmT: tm.last_trade, tmW: tm.n_win, quiet: S.alerts.some(a => a.id === 'tm_quiet'), bet: end, res: nextEnd(), fills: st.fills, wins: st.wins, legs: st.legfails, open: S.sp.market_open, mT: L && L.trades, mP: L && L.pnl, live: code === 'live', red};
+  const now = {tmT: tm.last_trade, tmW: tm.n_win, quiet: S.alerts.some(a => a.id === 'tm_quiet'), bet: end, res: nextEnd(), fills: st.fills, wins: st.wins, legs: st.legfails, open: S.sp.market_open, mT: L && L.trades, mP: L && L.pnl, live: code === 'live', red,
+    cS: (S.cl.me || {}).settled, cN: (S.cl.me || {}).net, cBeat: S.cl.me && S.cl.him && S.cl.me.per != null && S.cl.him.per != null ? S.cl.me.per > S.cl.him.per : null, cBad: S.alerts.some(a => a.id === 'cl_feed' || a.id === 'cl_down')};
   const was = Object.assign({}, OM), ch = (k) => was[k] != null && now[k] != null && was[k] !== now[k], more = (k) => ch(k) && now[k] > was[k]; Object.assign(OM, now);
   const net = ((tm.recent || [])[0] || {}).net; let c = null;
   if (more('red')) c = ['m46', 3]; else if (more('mT')) c = ['m46', now.mP > was.mP ? 0 : 1]; else if (more('live')) c = ['m46', 2];
   else if (more('bet')) c = ['tr', last.some(b => b.won) ? 0 : 1]; else if (more('legs')) c = ['sp', 2]; else if (more('wins')) c = ['sp', 1]; else if (more('fills')) c = ['sp', 0]; else if (ch('open') && !now.open) c = ['sp', 3];
+  else if (more('cBad')) c = ['cl', 3]; else if (more('cBeat')) c = ['cl', 2]; else if (more('cS') && now.cN !== was.cN) c = ['cl', now.cN > was.cN ? 0 : 1];
   else if (more('quiet')) c = ['tm', 3]; else if (more('tmW')) c = ['tm', 2]; else if (more('res')) c = ['tr', 3]; else if (more('tmT') && net) c = ['tm', net > 0 ? 0 : 1];
   if (!c || !AUTO || !ANIM || tab !== 'home' || window.Skills.busy() || !$('pair').hidden || (c[0] !== 'm46' && Date.now() - lastAuto < 60000)) return;
   lastAuto = Date.now(); window.Skills.cast(c[0], c[1], true);
@@ -321,14 +339,14 @@ function omens() {                                          // real events pick 
 function setAnim(on) { ANIM = on; try { localStorage.setItem('bkp_anim', on ? '1' : '0'); } catch (e) {} document.documentElement.classList.toggle('still', !on); render(); }
 
 let PANO = null, MINE_ART = null;
-function pano() {                                          // the three houses and the mine; each one is a button
+function pano() {                                          // the four houses and the mine; each one is a button
   if (PANO) return PANO;
   const c = mk(390, 132), [g, R] = nightLand(c, 88), el = document.createElement('div'); el.className = 'pano'; el.append(c);
   Object.keys(CAST).forEach((k, i) => {
-    g.drawImage(window.BKTO_BUILDINGS.render(CAST[k].bd, 1), 6 + i * 100, 40);
-    el.insertAdjacentHTML('beforeend', `<button type="button" data-who="${k}" data-go="detail" aria-label="看${CAST[k].name}的明細" style="left:${(i * 100 + 2) / 3.9}%;width:${98 / 3.9}%"></button>`);
+    g.drawImage(window.BKTO_BUILDINGS.render(CAST[k].bd, 1), HX(i), 40);
+    el.insertAdjacentHTML('beforeend', `<button type="button" data-who="${k}" data-go="detail" aria-label="看${CAST[k].name}的明細" style="left:${(HX(i) + 2) / 3.9}%;width:${77 / 3.9}%"></button>`);
   });
-  cave(R, 312, 56); el.insertAdjacentHTML('beforeend', `<button type="button" data-mine="46" aria-label="看 46金" style="left:${302 / 3.9}%;width:${88 / 3.9}%"></button>`);
+  cave(R, 316, 56); el.insertAdjacentHTML('beforeend', `<button type="button" data-mine="46" aria-label="看 46金" style="left:${313 / 3.9}%;width:${77 / 3.9}%"></button>`);
   live(c, panoFrame); return (PANO = el);
 }
 function mineArt() {
@@ -376,9 +394,10 @@ function vHome() {
     ${T2 ? homeRow('tr', tr, NTR + ' ' + T2.label, `${T2.n}/${tr.need} 注，${left(ne)}`, usd(T2.pnl), cls(T2.pnl), trState(T2), 'T') : ''}
     ${BK ? homeRow('tr', tr, NTR + ' BK', `${BK.n}/${tr.need} 注，5 分盤`, usd(BK.pnl), cls(BK.pnl), trState(BK), 'BK') : ''}
     ${homeRow('sp', sp, NSP, sp.market_open ? `交易中，持倉 ${num((sp.stats || {}).npos)} 組` : `休市中，持倉 ${num((sp.stats || {}).npos)} 組`, twd(net), cls(net), '累計損益')}
+    ${homeRow('cl', S.cl, NCL, `${S.cl.ok ? '同時做 ' + num(S.cl.n_live) + ' 個盤' : '盤口斷線'}，結算 ${num((S.cl.me || {}).settled)} 個`, usd((S.cl.me || {}).net), cls((S.cl.me || {}).net), '累計損益')}
   </div>
   <div class="sec"><span>時神最新成交</span><button type="button" class="link" data-who="tm" data-go="detail">看明細</button></div><div class="px feed">${FEED.tm() || '<div><span class="w mu">還沒有動態</span></div>'}</div>
-  <div class="note">三個程式都只是模擬，不下真單；只有 46金是真錢帳戶。逆轉攤主是嚴格版，每注 $1。</div>`;
+  <div class="note">四個程式都只是模擬，不下真單；只有 46金是真錢帳戶。逆轉攤主是嚴格版，每注 $1。</div>`;
   v.querySelectorAll('[data-av]').forEach(e => e.append(head(e.dataset.av))); flash();
 }
 
@@ -456,7 +475,37 @@ function vSp() {
   <div class="note">金額是新台幣，模擬本金 ${twd(st.initial).replace('+', '')}。只在台股交易時段（09:00–13:25）出手，休市時只看不下。</div>`;
 }
 
-function vDetail() { ({tm: vTm, tr: vTr, sp: vSp})[who](); $('view').firstElementChild.after(skillBox(who)); $('view').prepend(ptabs()); }
+function vCl() {
+  const c = S.cl, me = c.me || {}, him = c.him || {}, per = (x) => x == null ? '—' : usd(x), day = (t) => t ? md(t) : '—', k0 = (x) => x == null ? '—' : (x < 0 ? '-' : x > 0 ? '+' : '') + '$' + Math.abs(Math.round(x)).toLocaleString('en-US');
+  const col = (id, t, s, o) => `<div><div class="hd2"><span class="av" id="${id}"></span><div><b>${t}</b><span class="cap">${s}</span></div></div><div class="cap">每花 $100</div><div class="mid ${cls(o.per)}" style="font-size:25px;margin-bottom:8px">${per(o.per)}</div>
+    ${[['總損益', `<b class="${cls(o.net)}">${Math.abs(o.net) < 1000 ? usd(o.net) : k0(o.net)}</b>`], ['已結算', num(o.settled) + ' 個盤'], ['未結算', num(o.open) + ' 個盤'], ['兩邊都買到', o.both == null ? '—' : o.both + '%']].map(([a, b]) => `<div class="kv2"><span>${a}</span><div>${b}</div></div>`).join('')}</div>`;
+  const mx = Math.max(1, ...(c.days || []).map(d => Math.abs(d[1])));
+  $('view').innerHTML = `
+  <div class="px cl${c.up ? '' : ' stale'}"><div class="flex"><div class="name"><b>CL</b>${NCL}<span class="cap">　BKTO-CL</span></div>${!c.up ? '<span class="tag red">沒有回應</span>' : c.ok ? '<span class="tag">模擬中</span>' : '<span class="tag red">盤口斷線</span>'}</div>
+    <div class="cap" style="margin-top:6px">照著高手錢包 RN1 的做法用假錢跟著做，右邊是他本人的真實成績</div>
+    <div class="duel">${col('avMe', '分身', '假錢，每檔 5 股', me)}<i></i>${col('avHim', '本尊 RN1', '真錢', him)}</div>
+    <div class="cap" style="margin-top:8px">兩邊都從 ${day(c.since)} 開始算</div></div>
+  <div class="tiles" style="grid-template-columns:repeat(3,1fr)">
+    <div class="tile"><div class="cap">正在做</div><div class="v">${num(c.n_live)}<span class="cap"> 個盤</span></div></div>
+    <div class="tile"><div class="cap">看過</div><div class="v">${num(c.watched)}<span class="cap"> 個盤</span></div></div>
+    <div class="tile"><div class="cap">報價延遲</div><div class="v">${c.lag == null ? '—' : c.lag}<span class="cap"> 秒</span></div></div></div>
+  <div class="sec"><span>分身的錢從哪來</span><span></span></div>
+  <div class="tiles" style="grid-template-columns:1fr 1fr"><div class="tile"><div class="cap">兩邊配成對</div><div class="v ${cls(me.pair)}">${usd(me.pair)}</div></div><div class="tile"><div class="cap">只買到一邊</div><div class="v ${cls(me.left)}">${usd(me.left)}</div></div></div>
+  ${(c.days || []).length ? `<div class="sec"><span>分身每天結算</span><span></span></div><div class="px">${c.days.map(d => `<div class="hp" style="margin:0;padding:5px 0;grid-template-columns:42px 1fr 74px"><span class="mu">${esc(d[0].replace('-', '/'))}</span><div class="bar"><i class="${d[1] >= 0 ? 'fu' : 'fd'}" style="width:${Math.round(Math.abs(d[1]) / mx * 100)}%"></i></div><span class="${cls(d[1])}" style="text-align:right">${usd(d[1])}</span></div>`).join('')}</div>` : ''}
+  <div class="sec"><span>正在做的盤</span><span>成交多的在前</span></div>
+  <div class="px">${(c.playing || []).map(m => `<div class="rk" style="grid-template-columns:1fr auto"><div><div class="w">${esc(m.title)}</div><div class="cap">${m.score ? '比分 ' + esc(m.score) : '比分還沒來'}</div></div><div class="cap" style="text-align:right">${m.n ? `<span style="color:var(--ink)">${num(m.qa)} / ${num(m.qb)} 股</span><br>${num(m.n)} 筆成交` : '還沒成交'}</div></div>`).join('') || '<div class="cap">現在沒有進行中的比賽</div>'}</div>
+  <div class="sec"><span>分身最近結算</span><span></span></div>
+  <div class="px feed">${(c.done || []).map(r => `<div><span class="mu">${day(r.t)}</span><span class="w">${esc(r.title)}</span><span class="${cls(r.net)}">${usd(r.net)}</span></div>`).join('') || '<div><span class="w mu">還沒有結算</span></div>'}</div>
+  <div class="sec"><span>本尊剛剛的成交</span><span>真錢</span></div>
+  <div class="px feed">${(c.feed || []).map(f => `<div><span class="mu">${f.t ? hm(f.t) : ''}</span><span class="w">${f.side === 'BUY' ? '買' : '賣'} ${esc(f.outcome)}　${esc(f.title)}</span><span>$${num(Math.round(f.usd))}</span></div>`).join('') || '<div><span class="w mu">還沒有抓到</span></div>'}</div>
+  <div class="sec"><span>四組分身</span><span>每花 $100</span></div>
+  <div class="px">${(c.accounts || []).map((a, i) => `<div class="rk"><span class="n">${i + 1}</span><div><div class="w">${esc(a.name)}</div><div class="cap">結算 ${num(a.settled)} 個盤，總損益 ${k0(a.net)}</div></div><div class="v ${cls(a.per)}">${per(a.per)}</div></div>`).join('')}</div>
+  ${((c.watch || {}).rows || []).length ? `<div class="sec"><span>觀察中的高手錢包</span><span>${esc(c.watch.date)} 更新</span></div><div class="px">${c.watch.rows.map(w => `<div class="rk" style="grid-template-columns:1fr 82px"><div><div class="w"><b>${esc(w.name)}</b>　${esc(w.play)}</div><div class="cap">${esc(w.note || '')}</div></div><div class="v ${cls(w.pair + w.left)}">${k0(w.pair + w.left)}<div class="cap" style="font-weight:400">近 ${num(w.days)} 天</div></div></div>`).join('')}</div>` : ''}
+  <div class="note">全部是假錢，不下真單。模擬的成交量可能比真實多，尤其 1,500 股那兩組，金額不能當真，看每花 $100 的比較就好。</div>`;
+  $('avMe').append(head('cl')); const h = mk(20, 20); h.getContext('2d').drawImage(shadowOf('c1'), 6, 3, 20, 20, 0, 0, 20, 20); $('avHim').append(h);
+}
+
+function vDetail() { ({tm: vTm, tr: vTr, sp: vSp, cl: vCl})[who](); $('view').firstElementChild.after(skillBox(who)); $('view').prepend(ptabs()); }
 
 /* ---------- 礦脈: list of real accounts, tap one to open it ---------- */
 const U = (x) => x == null ? '—' : Number(x).toFixed(2) + ' U';
@@ -524,8 +573,8 @@ function vSys() {
   <div class="sec"><span>主頁自動放必殺技</span></div>
   <div class="seg"><button type="button" data-au="1" aria-pressed="${AUTO}"${AUTO ? ' class="on"' : ''}>開啟</button><button type="button" data-au="0" aria-pressed="${!AUTO}"${AUTO ? '' : ' class="on"'}>關閉</button></div>
   <div class="note">有真實事件才會放，模擬程式最多一分鐘一次。招式只是演出，不會影響下單或數字。</div>
-  <div class="sec"><span>資料來源</span><span>多久讀一次</span></div>${box([['tm', '5 秒'], ['tr', '2 秒'], ['sp', '10 秒']].map(([k, t]) => r(`<span class="led ${S[k].up ? '' : 'bad'}"></span>${CAST[k].name}`, age(S[k]), t)).join('') + r(`<span class="led ${L && L.ok ? '' : 'bad'}"></span>46金`, L && L.last_ok ? '最後同步 ' + esc(String(L.last_ok).slice(11, 16)) : '還沒讀到', '5 秒'))}
-  <div class="sec"><span>警報規則</span></div>${box(r('程式沒有回應', '時神、攤主 20 秒；獵人 40 秒', '紅燈', 'dn') + r('報價來源異常、觀測器停了', '來源要持續 20 秒才算', '紅燈', 'dn') + r('46金斷線或停機', '真錢帳戶', '紅燈', 'dn') + r('獵人開盤中沒掃描', '超過 3 分鐘', '紅燈', 'dn') + r('時神沒有新成交', '超過 30 分鐘', '黃燈', 'gd') + r('盤口斷線、獵人回報錯誤', '盤口要持續 20 秒才算', '黃燈', 'gd'))}
+  <div class="sec"><span>資料來源</span><span>多久讀一次</span></div>${box([['tm', '5 秒'], ['tr', '2 秒'], ['sp', '10 秒'], ['cl', '15 秒']].map(([k, t]) => r(`<span class="led ${S[k].up ? '' : 'bad'}"></span>${CAST[k].name}`, age(S[k]), t)).join('') + r(`<span class="led ${L && L.ok ? '' : 'bad'}"></span>46金`, L && L.last_ok ? '最後同步 ' + esc(String(L.last_ok).slice(11, 16)) : '還沒讀到', '5 秒'))}
+  <div class="sec"><span>警報規則</span></div>${box(r('程式沒有回應', '時神、攤主 20 秒；獵人 40 秒；影分身 60 秒', '紅燈', 'dn') + r('報價來源異常、觀測器停了', '來源要持續 20 秒才算', '紅燈', 'dn') + r('46金斷線或停機', '真錢帳戶', '紅燈', 'dn') + r('獵人開盤中沒掃描', '超過 3 分鐘', '紅燈', 'dn') + r('時神沒有新成交', '超過 30 分鐘', '黃燈', 'gd') + r('影分身盤口斷線或停住', '要持續 20 秒才算', '紅燈', 'dn') + r('影分身抓不到本尊', '超過 5 分鐘', '黃燈', 'gd') + r('盤口斷線、獵人回報錯誤', '盤口要持續 20 秒才算', '黃燈', 'gd'))}
   <div class="sec"><span>安全</span></div>${box(r('操作權限', '不能下單，也不能改設定', '只能看') + r('配對', '換手機要重新掃 QR Code', '已配對') + r('推播通知', '警報只顯示在 App 裡', '沒有'))}`;
   $('now').onclick = async () => {
     const t = lastOk, show = (m) => { nowMsg = m; if (tab === 'sys' && S) render(); };
@@ -590,7 +639,7 @@ async function refresh() {
     const r = await fetch(API + '/api/state', {headers: {'X-BKP-Token': TOK}, cache: 'no-store', signal: ctl.signal}); clearTimeout(to);
     if (r.status === 401) { connErr = '配對碼不對'; pairing(true); return; }
     if (!r.ok) throw new Error(r.status);
-    S = await r.json(); OFF = S.now - Date.now() / 1000; lastOk = Date.now(); connErr = ''; news(); omens(); pairing(false); if (held) pend = true; else render();
+    S = await r.json(); S.cl = S.cl || {}; OFF = S.now - Date.now() / 1000; lastOk = Date.now(); connErr = ''; news(); omens(); pairing(false); if (held) pend = true; else render();
   } catch (e) {
     connErr = APP ? '連不到 Mac（睡著或沒開）' : '連不到 BKTO-HQ';
     if (APP && Date.now() - lastFind > 60000) findEndpoint();          // the outside address changes when the tunnel restarts
