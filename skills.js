@@ -4,8 +4,8 @@
   'use strict';
   const rn = (i) => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
   const clamp = (x) => Math.max(0, Math.min(1, x)), out = (x) => 1 - Math.pow(1 - clamp(x), 3), TAU = Math.PI * 2;
-  const COL = {tm: ['#7fe3ff', '#e5b454', '#10303d'], tr: ['#ff5a4d', '#ffd24a', '#40131a'], sp: ['#3fe0c5', '#ff9a3d', '#0c3833'], m46: ['#ffd24a', '#ff9a3d', '#3c2a0a']};
-  const CH = {tm: 't1', tr: 'r1', sp: 'h4', m46: 't1'};
+  const COL = {tm: ['#7fe3ff', '#e5b454', '#10303d'], tr: ['#ff5a4d', '#ffd24a', '#40131a'], sp: ['#3fe0c5', '#ff9a3d', '#0c3833'], m46: ['#ffd24a', '#ff9a3d', '#3c2a0a'], cl: ['#ff5fa2', '#b9a3e6', '#2c1238']};
+  const CH = {tm: 't1', tr: 'r1', sp: 'h4', m46: 't1', cl: 'c1'};
 
   /* ---------- drawing kit; k = {g, R, W, H, X, Y(centre of the character), q(0..1 after impact), t(seconds)} ---------- */
   const ring = (k, x, y, r, col, w) => { if (r <= 0) return; const n = Math.ceil(r * 3); for (let i = 0; i < n; i++) k.R(x + Math.cos(i / n * TAU) * r, y + Math.sin(i / n * TAU) * r, w || 2, w || 2, col); };
@@ -20,6 +20,8 @@
   const zed = (k, x, y, s, col) => { k.R(x, y, 5 * s, s, col); for (let i = 1; i < 4; i++) k.R(x + (4 - i) * s, y + i * s, s, s, col); k.R(x, y + 4 * s, 5 * s, s, col); };
   const SHORTS = ["wwwwwwwwwwwwww", "wkwwkwwkwwkwwk", "rrrrrrrrrrrrrr", "rrrrrrrrrrrrrr", "rrrwrrrrrrwrrr", "rrrrrrwrrrrrrr", "rrrrrrrrrrrrrr", "rwrrrr..rrrrwr", "rrrrrr..rrrrrr", "rrrwr....rwrrr", "rrrrr....rrrrr", "wwwww....wwwww"];
   const HEN = ["....rr.r....", "...rrrrr....", "...wwww.....", "..wwkwww....", "oowwwwww....", ".rwwwwww...w", ".rrwwwwwwwww", "...wwwwwwwww", "...wwwwwwww.", "....wwwwww..", "......oo....", "......oo....", "......oo....", ".....ooo...."];
+  const CROWN = ["g..g..g..g", "gg.gg.gg.g", "gggggggggg", "grggpggrgg", "gggggggggg", "oooooooooo"];
+  const wok = (k, x, y, rot, s) => { const g = k.g; g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s); const r = (a, b, c, d, e) => { g.fillStyle = e; g.fillRect(a, b, c, d); }; r(24, -7, 34, 7, '#8a5a3a'); r(52, -8, 8, 9, '#5c3a26'); r(-28, -9, 56, 6, '#6a738c'); r(-26, -3, 52, 7, '#2b2d45'); r(-22, 4, 44, 6, '#2b2d45'); r(-15, 10, 30, 5, '#1a1b2e'); r(-20, -1, 10, 3, '#8f98ae'); g.restore(); };
   const table = (k, x, y, rot, s) => { const g = k.g; g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s); const r = (a, b, c, d, e) => { g.fillStyle = e; g.fillRect(a, b, c, d); }; r(-42, -9, 84, 18, '#5c2a14'); r(-39, -7, 78, 13, '#2c8a4b'); r(-34, -5, 68, 2, '#4fb873'); r(-34, 9, 7, 26, '#7a3d1e'); r(27, 9, 7, 26, '#7a3d1e'); g.restore(); };
 
   /* ---------- 16 skills: name, punchline, trigger text, behind / front effects, pose [dx, dy, flip] ---------- */
@@ -73,6 +75,22 @@
         b(k) { disc(k, k.X, k.Y - 40, 92 * out(k.q * 3), '#fff1c2'); disc(k, k.X + 34, k.Y - 58, 74 * out(k.q * 3), '#1c3f46'); for (let i = 0; i < 40; i++) k.R(rn(i) * k.W, rn(i + 60) * k.H * .7, 2, 2, Math.sin(k.t * 3 + i) > 0 ? '#ffffff' : '#7fa3b0'); },
         f(k) { for (let i = 0; i < 9; i++) { const u = (k.t * .7 + i / 9) % 1, x = k.X + 14 + Math.sin(i * 2 + u * 5) * 50, y = k.Y - 40 - u * 190; zed(k, x, y, 1.5 + u * 6, i % 2 ? '#3fe0c5' : '#ffffff'); } for (let i = 0; i < 5; i++) { const u = (k.t * 1.7 + i / 5) % 1; k.R(k.X + 20 + u * 150, k.Y - 6 + i * 9, 26, 5, '#ff9a3d'); k.R(k.X + 40 + u * 150, k.Y - 6 + i * 9, 8, 5, '#fff6c8'); } },
         p: (k) => [0, Math.round(Math.sin(k.t * 2.4) * 5) + 5, 0]}],
+    cl: [
+      {n: '億萬分身大遊行', s: '全部都是我，帳單也是', w: '結算賺錢時',
+        b(k) { rays(k, '#ff5fa2', 18, k.t * .5, .26); for (let r = 6; r >= 1; r--) for (let i = -r; i <= r; i++) { const id = r * 20 + i + 9, u = k.q * 2.2 - r * .16 - rn(id) * .2; if (u < 0) continue; const s = 1.9 - r * .2, x = k.X + i * (31 - r * 1.5), y = k.Y + 66 - r * 27 - Math.abs(Math.sin(k.t * 8 + r + i * .4)) * 9; if (u < .16) disc(k, x, y - 18, 15, '#e4e8f2'); else k.mini(x, y, s, 0, (i + r) % 2); } },
+        f(k) { for (let i = 0; i < 30; i++) { const u = (k.t * .7 + rn(i)) % 1; k.R(rn(i + 40) * k.W + Math.sin(k.t * 5 + i) * 8, u * k.H, 5, 8, ['#ff5fa2', '#ffd24a', '#b9a3e6'][i % 3]); } },
+        p: (k) => [0, -Math.round(Math.abs(Math.sin(k.t * 8)) * 16), 0]},
+      {n: '甩鍋給本尊', s: '輸的是他，我只是影印的', w: '結算賠錢時',
+        b(k) { rays(k, '#b9a3e6', 10, .3, .16); const hit = k.q > .42, u = (k.q - .42) * 2; if (!hit) k.mini(k.X + 62, k.Y + 66, 3, 0, 1); else k.mini(k.X + 62 + u * 70, k.Y + 10 - Math.sin(u * 2) * 130, 3, u * 13, 1); },
+        f(k) { const e = clamp(k.q / .42), x = k.X - 34 + e * 92, y = k.Y - 10 - Math.sin(e * Math.PI) * 120; if (e < 1) wok(k, x, y, e * 16, 1.5); else { const u = (k.q - .42) * 1.7; wok(k, k.X + 58 - u * 60, k.Y - 20 + u * u * 330 - Math.sin(u * 3) * 60, 16 + u * 12, 1.5); ring(k, k.X + 60, k.Y - 6, u * 240, '#ffffff', 4); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, r = 20 + out(u * 2) * 90; line(k, k.X + 60 + Math.cos(a) * r, k.Y - 6 + Math.sin(a) * r, k.X + 60 + Math.cos(a) * (r + 22), k.Y - 6 + Math.sin(a) * (r + 22), i % 2 ? '#ffd24a' : '#ff5fa2', 4); } } },
+        p: (k) => [-46 + (k.q < .12 ? Math.round(k.q * 120) : 0), 0, 0]},
+      {n: '超越原版', s: '抱歉，正版是我', w: '成績超過本尊時',
+        b(k) { rays(k, '#ffd24a', 22, k.t * .6, .36); rays(k, '#ff5fa2', 11, -k.t * .4, .3); for (let i = 0; i < 22; i++) { const [x, y] = fly(i, out(k.q * 1.4), 210, 60 * k.q), X = k.X + x, Y = k.Y - 10 + y; k.R(X - 10, Y - 13, 22, 27, '#0a0912'); k.R(X - 9, Y - 12, 20, 25, '#fffdf2'); k.mini(X + 1, Y + 13, .62, 0, i % 2); } },
+        f(k) { const e = clamp(k.q * 2.6), y = k.Y - 330 + e * e * 262 + (e === 1 ? Math.sin(k.t * 6) * 2 : 0); map(k, CROWN, k.X - 35, y, 7, {g: '#ffd24a', o: '#b98a1c', r: '#e0353f', p: '#ff5fa2'}); if (e === 1) { const u = k.q - .385; ring(k, k.X, y + 20, u * 420, '#fff6c8', 4); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 70 + rn(i) * 50, s = 2 + Math.abs(Math.sin(k.t * 6 + i)) * 8; line(k, k.X + Math.cos(a) * r - s, y + Math.sin(a) * r, k.X + Math.cos(a) * r + s, y + Math.sin(a) * r, '#ffffff', 2); line(k, k.X + Math.cos(a) * r, y + Math.sin(a) * r - s, k.X + Math.cos(a) * r, y + Math.sin(a) * r + s, '#ffffff', 2); } } const w = (k.t * 1.3) % 1; alpha(k, .5, () => k.R(0, k.H * w, k.W, 8, '#ff5fa2')); alpha(k, .2, () => k.R(0, k.H * w - 26, k.W, 26, '#ff5fa2')); }},
+      {n: '分身集體罷工', s: '一個喊累，全部請假', w: '連線中斷時',
+        b(k) { for (let i = 0; i < 15; i++) { const u = clamp(k.q * 3 - i * .11), x = k.X - 78 + (i % 5) * 39, y = k.Y - 58 + Math.floor(i / 5) * 40; k.mini(x, y, 1.7, -u * u * 1.57, 1); if (u === 1) { const v = (k.t * .8 + rn(i)) % 1; zed(k, x - 16 + v * 12, y - 26 - v * 40, 1 + v * 1.6, i % 2 ? '#ff9cc6' : '#e4e8f2'); } } },
+        f(k) { const a = Math.sin(k.t * 7) * .16, g = k.g, e = out(k.q * 3); g.save(); g.translate(k.X + 34, k.Y + 50); g.rotate(a); g.scale(e, e); const r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); }; r(-3, -100, 6, 110, '#8a5a3a'); r(-46, -156, 92, 62, '#0a0912'); r(-43, -153, 86, 56, '#fffdf2'); for (let i = 0; i < 40; i++) { r(-20 + i, -145 + i, 7, 5, '#e0353f'); r(20 - i, -145 + i, 7, 5, '#e0353f'); } g.restore(); },
+        p: (k) => [Math.round(Math.sin(k.t * 7) * 3), 0, 0]}],
     m46: [
       {n: '黃金大噴泉', s: '一鏟下去，回不去了', w: '真錢賺錢時',
         b(k) { rays(k, '#ffd24a', 20, k.t * .4, .32); const w = 48 + Math.sin(k.t * 16) * 7, h = k.H * out(k.q * 3); k.R(k.X - w / 2 - 6, k.Y + 70 - h, w + 12, h, '#b5701a'); k.R(k.X - w / 2, k.Y + 70 - h, w, h, '#ffd24a'); k.R(k.X - w / 5, k.Y + 70 - h, w / 2.5, h, '#fff6c8'); },
@@ -106,6 +124,9 @@
     const k = {g, R, W, H, X, Y, q, t: el / 1000};
     const pic = SPR[a.who] || (SPR[a.who] = window.BKTO_CHARS.render(CH[a.who], 1));
     k.actor = (dx, dy, fl) => { g.save(); g.translate(X + dx, Y + 66 + dy); if (fl) g.scale(-1, 1); g.drawImage(pic, -48, -120, 96, 120); g.restore(); };
+    k.mini = (x, y, s, rot, tint) => {                      // small copy standing on (x, y)
+      let im = pic; if (tint) { im = SPR['~' + a.who]; if (!im) { im = document.createElement('canvas'); im.width = 32; im.height = 40; const h = im.getContext('2d'); h.drawImage(pic, 0, 0); h.globalCompositeOperation = 'source-atop'; h.fillStyle = 'rgba(138,111,192,.5)'; h.fillRect(0, 0, 32, 40); SPR['~' + a.who] = im; } }
+      g.save(); g.translate(x, y - (rot ? 20 * s : 0)); if (rot) g.rotate(rot); g.drawImage(im, -16 * s, (rot ? -20 : -40) * s, 32 * s, 40 * s); g.restore(); };
     k.sp = (i) => { const u = out(q * 1.4), b = i * .62 + k.t * 2.6, r = (18 + i * 2.7) * u; card(k, X + Math.cos(b) * r - 7, Y - 10 + Math.sin(b) * r * 1.25 - 10, i, 1.15); };
     if (p < HIT) {                                         // charge: speed lines pull in, the character drops into place
       const u = p / HIT; for (let i = 0; i < 46; i++) { const b = rn(i) * TAU, r = 260 * (1 - ((u * 1.6 + rn(i + 5)) % 1)); line(k, X + Math.cos(b) * r, Y + Math.sin(b) * r, X + Math.cos(b) * (r + 30), Y + Math.sin(b) * (r + 30), i % 2 ? col[0] : col[1], 2); }
