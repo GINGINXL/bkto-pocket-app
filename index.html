@@ -382,7 +382,7 @@ function vHome() {
   const v = $('view'), tm = S.tm, tr = S.tr, sp = S.sp, L = (S.mine || {}).live46, st = stOf(L), best = (tm.top || [])[0], net = spNet(), ne = nextEnd(), P = pano();
   if (!$('hb')) { v.innerHTML = '<div id="hp"></div><div id="hb"></div>'; $('hp').append(P); }
   P.querySelectorAll('[data-who]').forEach(b => b.classList.toggle('off', !(S[b.dataset.who] || {}).up)); P.querySelector('[data-mine]').classList.toggle('off', st.level === 'red');
-  const T2 = trG('T'), BK = trG('BK');
+  const T2 = trG('W'), BK = trG('BK');
   const left = (t) => `下一盤 <span data-end="${t || ''}">—</span>`;
   $('hb').innerHTML = `
   <button type="button" class="px card" data-mine="46"><div class="flex"><span class="cap">46金 帳戶剩餘（真錢）</span>${stTag(st)}</div>
@@ -391,7 +391,7 @@ function vHome() {
   <div class="sec"><span>模擬程式</span><button type="button" class="link" data-go="alert" style="color:var(--mute)">${okLine()}</button></div>
   <div class="px list">
     ${homeRow('tm', tm, NTM, `${num(tm.n_win)}/${num(tm.n_ok)} 組賺錢`, best ? usd(best.net) : '—', cls(best && best.net), '最佳策略')}
-    ${T2 ? homeRow('tr', tr, NTR + ' ' + T2.label, `${T2.n}/${tr.need} 注，${left(ne)}`, usd(T2.pnl), cls(T2.pnl), trState(T2), 'T') : ''}
+    ${T2 ? homeRow('tr', tr, NTR + ' ' + T2.label, `${T2.n}/${tr.need} 注，最高溫盤`, usd(T2.pnl), cls(T2.pnl), trState(T2), 'W') : ''}
     ${BK ? homeRow('tr', tr, NTR + ' BK', `${BK.n}/${tr.need} 注，5 分盤`, usd(BK.pnl), cls(BK.pnl), trState(BK), 'BK') : ''}
     ${homeRow('sp', sp, NSP, sp.market_open ? `交易中，持倉 ${num((sp.stats || {}).npos)} 組` : `休市中，持倉 ${num((sp.stats || {}).npos)} 組`, twd(net), cls(net), '累計損益')}
     ${homeRow('cl', S.cl, NCL, `${S.cl.ok ? '同時做 ' + num(S.cl.n_live) + ' 個盤' : '盤口斷線'}，結算 ${num((S.cl.me || {}).settled)} 個`, usd((S.cl.me || {}).net), cls((S.cl.me || {}).net), '累計損益')}
@@ -425,23 +425,23 @@ function vTm() {
   spark($('spk'), 64, tm.spark);
 }
 
-const trG = (way) => (S.tr.groups || []).find(g => g.way === way);          // T 會先拿到第二輪（伺服器已排在最前）
+const trG = (way) => (S.tr.groups || []).find(g => g.way === way);
 const trState = (g) => g.state === 'win' ? '勝利組' : g.state === 'lose' ? '沒過關' : '測試中';
-const trBets = (n) => (S.tr.bets || []).slice(0, n).map(b => `<div><span class="mu">${md(b.end)}</span><span class="w">${esc(b.way)}　${esc(b.asset)}　${b.won == null ? '<span class="mu">等結果</span>' : b.won ? '<b class="up">翻中</b>' : '沒中'}</span><span class="${b.pnl == null ? 'mu' : cls(b.pnl)}">${b.pnl == null ? '—' : usd(b.pnl)}</span></div>`).join('');
+const trBets = (n) => (S.tr.bets || []).slice(0, n).map(b => `<div><span class="mu">${md(b.end)}</span><span class="w">${esc(b.way)}　${esc(b.asset)}　${b.won == null ? '<span class="mu">等結果</span>' : b.won ? '<b class="up">中了</b>' : '沒中'}</span><span class="${b.pnl == null ? 'mu' : cls(b.pnl)}">${b.pnl == null ? '—' : usd(b.pnl)}</span></div>`).join('');
 const trCard = (g, N) => `<div class="px"><div class="flex"><div><div class="mid">${esc(g.label)}</div><div class="cap">${esc(g.say)}</div></div><div style="text-align:right"><div class="mid ${cls(g.pnl)}" data-n="g${g.way}${g.round}">${usd(g.pnl)}</div><div class="cap${g.state === 'win' ? ' gd' : ''}">${trState(g)}</div></div></div>
-  <div class="race"><i style="width:${g.n / N * 100}%"></i>${g.wins.map(w => `<svg viewBox="0 0 22 34" style="left:${w / N * 100}%" aria-hidden="true"><path d="M13 1 3 19h7L8 33 19 14h-7z"/></svg>`).join('')}</div>
-  <div class="flex cap"><span>${g.n}／${N} 注</span><span>翻中 ${g.wins.length} 次</span></div></div>`;
+  <div class="race"><i style="width:${g.n / N * 100}%"></i>${(g.way === 'W' ? [] : g.wins).map(w => `<svg viewBox="0 0 22 34" style="left:${w / N * 100}%" aria-hidden="true"><path d="M13 1 3 19h7L8 33 19 14h-7z"/></svg>`).join('')}</div>
+  <div class="flex cap"><span>${g.n}／${N} 注</span><span>${esc(g.hit)} ${g.wins.length} 次${g.wait ? `，等結果 ${g.wait}` : ''}</span></div></div>`;
 function vTr() {
   const tr = S.tr, ne = nextEnd(), N = tr.need || 90, z = tr.sizes || [];
   $('view').innerHTML = `
   <div class="px tr${tr.up ? '' : ' stale'}"><div class="flex"><div class="name"><b>TR</b>${NTR}<span class="cap">　BKTO-TR 5 分鐘盤</span></div>${tr.up ? (tr.running ? '<span class="tag">運作中</span>' : '<span class="tag red">觀測器停了</span>') : '<span class="tag red">沒有回應</span>'}</div>
     <div class="flex" style="margin-top:8px"><div><div class="cap">本盤倒數</div><div class="big gd" data-end="${ne || ''}">—</div></div>
-    <div style="text-align:right;font-size:12px;color:var(--mute);line-height:1.5">主力：T、BK<br>滿 ${N} 注是賺的才過關<br>模擬，每注 $1</div></div>
+    <div style="text-align:right;font-size:12px;color:var(--mute);line-height:1.5">主力：天氣、BK<br>滿 ${N} 注是賺的才過關<br>模擬，每注 $1</div></div>
     <div class="bar" style="height:9px;margin-top:8px"><i class="fg" data-endbar="${ne || ''}" data-len="300" style="width:0"></i></div></div>
   <div class="sec"><span>成績（各組分開看，不要相加）</span><span>⚡ 翻中</span></div>
   ${(tr.groups || []).map(g => trCard(g, N)).join('')}
-  ${z.length && z[0].n ? `<div class="sec"><span>T 第二輪如果下大一點</span><span>同樣 ${z[0].n} 注</span></div>
-  <div class="tiles" style="grid-template-columns:repeat(3,1fr)">${z.map(x => `<div class="tile"><div class="cap">每注 $${x.size}</div><div class="${cls(x.pnl)}" style="font-size:16px">${usd(x.pnl, 0)}</div><div class="cap">去掉最賺<br>${usd(x.rest, 0)}</div></div>`).join('')}</div>` : ''}
+  ${z.length && z[0].n ? `<div class="sec"><span>天氣如果下大一點</span><span>同樣 ${z[0].n} 注</span></div>
+  <div class="tiles" style="grid-template-columns:repeat(3,1fr)">${z.map(x => `<div class="tile"><div class="cap">每注 $${x.size}</div><div class="${cls(x.pnl)}" style="font-size:16px">${usd(x.pnl, 0)}</div><div class="cap">去掉最賺天<br>${usd(x.rest, 0)}</div></div>`).join('')}</div>` : ''}
   <div class="sec"><span>最近下注</span><span></span></div><div class="px feed">${trBets(8) || '<div><span class="w mu">還沒有下注</span></div>'}</div>
   <div class="sec"><span>現在盤口</span><span>左綠 漲 ／ 右紅 跌</span></div>
   <div class="px">${(tr.live || []).map(m => `<div class="mk"><span class="a">${esc(m.asset)}</span><div><div class="split"><i class="fu" style="width:${Math.round(m.up * 100)}%"></i><i class="fd" style="flex:1"></i></div>
