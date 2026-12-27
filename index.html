@@ -436,7 +436,7 @@ function vTr() {
   $('view').innerHTML = `
   <div class="px tr${tr.up ? '' : ' stale'}"><div class="flex"><div class="name"><b>TR</b>${NTR}<span class="cap">　BKTO-TR 5 分鐘盤</span></div>${tr.up ? (tr.running ? '<span class="tag">運作中</span>' : '<span class="tag red">觀測器停了</span>') : '<span class="tag red">沒有回應</span>'}</div>
     <div class="flex" style="margin-top:8px"><div><div class="cap">本盤倒數</div><div class="big gd" data-end="${ne || ''}">—</div></div>
-    <div style="text-align:right;font-size:12px;color:var(--mute);line-height:1.5">主力：天氣、BK<br>滿 ${N} 注是賺的才過關<br>模擬，每注 $1</div></div>
+    <div style="text-align:right;font-size:12px;color:var(--mute);line-height:1.5">測試中：${esc([...new Set((tr.groups || []).map(g => g.label))].join('、') || '無')}<br>滿 ${N} 注是賺的才過關<br>模擬，每注 $1</div></div>
     <div class="bar" style="height:9px;margin-top:8px"><i class="fg" data-endbar="${ne || ''}" data-len="300" style="width:0"></i></div></div>
   <div class="sec"><span>成績（各組分開看，不要相加）</span><span>⚡ 翻中</span></div>
   ${(tr.groups || []).map(g => trCard(g, N)).join('')}
