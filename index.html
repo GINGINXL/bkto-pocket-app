@@ -432,7 +432,7 @@ function vTr() {
   $('view').innerHTML = `
   <div class="px tr${tr.up ? '' : ' stale'}"><div class="flex"><div class="name"><b>TR</b>${NTR}<span class="cap">　BKTO-TR</span></div>${tr.up ? (tr.running ? '<span class="tag">運作中</span>' : '<span class="tag red">觀測器停了</span>') : '<span class="tag red">沒有回應</span>'}</div>
     <div class="cap" style="margin-top:6px">每種打法先用假錢下 ${N} 注，每注 $1，有賺才過關</div></div>
-  ${wx.length ? `<div class="px"><div class="flex" style="align-items:flex-start"><div style="min-width:0"><div class="name">天氣盤${W && W.state === 'win' ? ' <span class="tag">過關</span>' : ''}</div><div class="cap">猜各城市當天最高溫，買最被看好的</div></div><div style="text-align:right;white-space:nowrap">${W && W.n ? `<div class="mid ${cls(W.pnl)}">${usd(W.pnl)}</div><div class="cap">Polymarket ${num(W.n)} 注</div>` : `<div class="mid gd">${num(wait)} 注</div><div class="cap">等結算</div>`}</div></div>
+  ${wx.length ? `<div class="px"><div class="flex" style="align-items:flex-start"><div style="min-width:0"><div class="name">天氣盤${W && W.state === 'win' ? ' <span class="tag">過關</span>' : ''}</div><div class="cap">猜各城市的氣溫、下雨、下雪和風速</div></div><div style="text-align:right;white-space:nowrap">${W && W.n ? `<div class="mid ${cls(W.pnl)}">${usd(W.pnl)}</div><div class="cap">Polymarket ${num(W.n)} 注</div>` : `<div class="mid gd">${num(wait)} 注</div><div class="cap">等結算</div>`}</div></div>
     <div class="th"><span>平台</span><span>過去每 $1</span><span>現在</span></div>${wx.map(wrow).join('')}</div>` : ''}
   ${flips.map(flip).join('')}
   ${z.length && z[0].n ? `<div class="sec"><span>天氣如果下大一點</span><span>同樣 ${z[0].n} 注</span></div>
