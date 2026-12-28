@@ -13,7 +13,7 @@
 <title>BKTO-HQ</title>
 <script src="characters.js?v=4"></script>
 <script src="buildings.js?v=4"></script>
-<script src="skills.js?v=3"></script>
+<script src="skills.js?v=4"></script>
 <style>
 :root{--bg:#10171a;--panel:#182226;--press:#223036;--line:#2b393e;--ink:#e9ece6;--mute:#93a4a7;--up:#5cc792;--dn:#ef7b6c;--gold:#e5b454;--goldink:#1b1606;--cy:#7fc4d6;--tl:#78cdbb;--warn:#e5b454}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -57,7 +57,6 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 0 20px}
 .tiles{display:grid;gap:10px;margin:0 14px 16px}
 .race{position:relative;height:10px;border-radius:5px;background:var(--line);margin:20px 0 12px}.race i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--mute)}.race svg{position:absolute;top:-8px;width:14px;height:26px;margin-left:-7px}.race path{fill:var(--gold);stroke:var(--bg);stroke-width:2}
 .tile .v{font-size:18px;font-weight:600}
-.srcs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 4px;font-size:12px}
 .rk{display:grid;grid-template-columns:20px 1fr 82px;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .rk:first-child{border-top:0}
 .rk>div{min-width:0}
@@ -91,6 +90,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 0 20px}
 .seg.who .on .led{box-shadow:0 0 0 2px var(--goldink)}
 .seg.who{margin-bottom:16px}
 .tri{display:grid;grid-template-columns:repeat(4,1fr);margin-top:12px;text-align:center}.tri b{display:block;font-size:26px;line-height:1.2}.tri span{font-size:12px;color:var(--mute)}.tri div+div{border-left:1px solid var(--line)}
+.kv3 i{display:block;font-style:normal;font-size:12px;color:var(--mute)}
 .th,.t3{display:grid;grid-template-columns:1fr 82px 74px;gap:8px;align-items:center}.th{font-size:12px;color:var(--mute);margin-top:12px;padding-bottom:6px}.th span+span,.t3>*+*{text-align:right}.t3{padding:8px 0;border-top:1px solid var(--line);font-size:14px}.t3 i{display:block;font-style:normal;font-size:12px;color:var(--mute)}
 .race i.fg{background:var(--gold)}
 .kv3{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;padding:7px 0;border-top:1px solid var(--line)}.kv3 b{white-space:nowrap}
@@ -364,7 +364,7 @@ const twd = (x) => x == null ? '—' : (x < 0 ? '-' : x > 0 ? '+' : '') + 'NT$' 
 const spNet = () => { const st = S.sp.stats || {}; return st.equity == null ? null : st.equity - st.initial; };
 const spTag = (sp) => !sp.up ? '<span class="tag red">沒有回應</span>' : sp.market_open ? '<span class="tag">交易中</span>' : '<span class="tag grey">休市中</span>';
 const FEED = {
-  tm: () => (S.tm.recent || []).slice(0, 4).map(r => `<div><span class="mu">${esc(r.time)}</span><span class="w">${esc(String(r.strategy).replace(/\(.*?\)/, ''))}　${esc(r.side)}</span><span class="${cls(r.net)}">${usd(r.net)}</span></div>`).join(''),
+  tm: () => tmFeed(4),
   tr: () => trBets(4),
   sp: () => (S.sp.attempts || []).slice(0, 4).map(a => `<div><span class="mu">${a.t ? md(a.t) : ''}</span><span class="w">${esc(a.name)}　${esc(a.result)}</span><span class="${cls(a.pnl)}">${a.pnl ? twd(a.pnl) : ''}</span></div>`).join('')};
 
@@ -373,7 +373,7 @@ const stOf = (L) => L ? (L.status || {label: L.mode || '—', level: 'grey', why
 const homeRow = (k, o, title, sub, val, vc, lab, dur) => `<button type="button" class="row${o.up ? '' : ' stale'}" data-who="${k}" data-go="detail"><span class="av" data-av="${k}"></span>
   <span class="g"><div class="ti"><span class="led ${ledOf(k)}"></span>${title}</div><div class="cap">${o.up ? sub : '沒有回應'}</div></span><span class="va ${vc}"><span data-n="${k}${dur || ''}">${val}</span><div class="cap">${lab}</div></span>${GO}</button>`;
 function vHome() {
-  const v = $('view'), tm = S.tm, tr = S.tr, sp = S.sp, L = (S.mine || {}).live46, st = stOf(L), best = (tm.top || [])[0], net = spNet(), P = pano();
+  const v = $('view'), tm = S.tm, tr = S.tr, sp = S.sp, L = (S.mine || {}).live46, st = stOf(L), net = spNet(), P = pano();
   if (!$('hb')) { v.innerHTML = '<div id="hp"></div><div id="hb"></div>'; $('hp').append(P); }
   P.querySelectorAll('[data-who]').forEach(b => b.classList.toggle('off', !(S[b.dataset.who] || {}).up)); P.querySelector('[data-mine]').classList.toggle('off', st.level === 'red');
   const trSum = (k) => (tr.groups || []).reduce((t, g) => t + (g[k] || 0), 0);   // one row for all methods; the detail page keeps them apart
@@ -383,7 +383,7 @@ function vHome() {
     <div class="cap" style="margin-top:5px">${L ? `起始 ${U(L.start)}，${num(L.trades)} 筆真錢成交` : esc(st.why)}</div></button>
   <div class="sec"><span>模擬程式</span><button type="button" class="link" data-go="alert" style="color:var(--mute)">${okLine()}</button></div>
   <div class="px list">
-    ${homeRow('tm', tm, NTM, `${num(tm.n_win)}/${num(tm.n_ok)} 組賺錢`, best ? usd(best.net) : '—', cls(best && best.net), '最佳策略')}
+    ${homeRow('tm', tm, NTM, `${num(tm.n_ok)} 個標的，${num(tm.n_ok - tm.n_win)} 個虧錢`, num(tm.n_win) + ' 個', tm.n_win ? 'up' : 'mu', '標的賺錢')}
     ${homeRow('tr', tr, NTR, `已結算 ${num(trSum('n'))} 注，等結算 ${num(trSum('wait'))} 注`, usd(trSum('pnl')), cls(trSum('pnl')), '累計損益')}
     ${homeRow('sp', sp, NSP, sp.market_open ? `交易中，持倉 ${num((sp.stats || {}).npos)} 組` : `休市中，持倉 ${num((sp.stats || {}).npos)} 組`, twd(net), cls(net), '累計損益')}
     ${homeRow('cl', S.cl, NCL, `${num((S.cl.win || []).length + (S.cl.trial || []).length + (S.cl.wait || []).length)} 組在跑，${num((S.cl.wait || []).length)} 組等結算`, num((S.cl.win || []).length) + ' 組', (S.cl.win || []).length ? 'up' : 'mu', '贏錢中')}
@@ -393,28 +393,26 @@ function vHome() {
   v.querySelectorAll('[data-av]').forEach(e => e.append(head(e.dataset.av))); flash();
 }
 
+const ce = (x) => x == null ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(1) + '¢';
+const tmFeed = (n) => (S.tm.recent || []).slice(0, n).map(r => `<div><span class="mu">${esc(r.time)}</span><span class="tag ${r.host === '東京' ? 'warn' : 'cy'}">${esc(r.host)}</span><span class="w">${esc(r.coin)}　做${esc(r.side)}</span><span class="${cls(r.net)}">${usd(r.net)}</span></div>`).join('');
 function vTm() {
-  const tm = S.tm, [so, sn] = srcOk();
-  const short = {'Binance永續': 'Binance', 'Bybit永續': 'Bybit', 'OKX永續': 'OKX', 'Hyperliquid': 'Hyperliq', 'Lighter': 'Lighter', 'Alpaca真實股價': 'Alpaca', 'Coinbase現貨': 'Coinbase', 'Kraken現貨': 'Kraken'};
-  const rows = (tm.top || []).concat(tm.bottom || []), mx = Math.max(1, ...rows.map(s => Math.abs(s.net)));
-  const rk = (s, lab) => `<div class="rk"><span class="n">${lab}</span><div><div class="w">${esc(s.name)}</div><div class="cap">${num(s.trades)} 筆 · 勝率 ${num(s.win)}%</div><div class="bar"><i class="${s.net >= 0 ? 'fu' : 'fd'}" style="width:${Math.round(Math.abs(s.net) / mx * 100)}%"></i></div></div><div class="v ${cls(s.net)}">${usd(s.net)}</div></div>`;
+  const tm = S.tm, [so, sn] = srcOk(), lk = tm.lock, tk = tm.tokyo || {}, tkOk = tk.last && nowS() - tk.last < 180;
+  const down = Object.entries(tm.status || {}).filter(([, v]) => v !== '正常').map(([k]) => k);
+  const box = (n, k, lab) => `<div><b class="${n ? k : 'mu'}">${num(n)}</b><span>${lab}</span></div>`;
+  const line = (a, b, v) => `<div class="kv3"><span>${a}<i>${b}</i></span><b class="${cls(v)}">${ce(v)}</b></div>`;
+  const headr = (t, how, avg) => `<div class="flex" style="align-items:flex-start"><div style="min-width:0"><div class="name">${t}</div><div class="cap">${how}</div></div><div style="text-align:right;white-space:nowrap"><div class="mid ${cls(avg)}">${ce(avg)}</div><div class="cap">平均每筆</div></div></div>`;
+  const card = (c) => `<div class="px${c.key === 'tokyo' && !tkOk ? ' stale' : ''}">${headr(esc(c.name) + (c.key === 'tokyo' && !tkOk ? ' <span class="tag red">斷線</span>' : ''), esc(c.how), c.avg)}
+    <div class="flex cap" style="margin:8px 0 6px"><span>${num(c.won)} / ${num(c.coins)} 個標的賺錢</span><span>${num(c.n)} 筆</span></div>
+    ${c.top.map(r => line(esc(r.c) + (r.n < 20 ? ' <span class="tag grey">筆數少</span>' : ''), `${num(r.n)} 筆，勝率 ${num(r.win)}%`, r.avg)).join('') || '<div class="cap" style="padding:6px 0">還沒有賺錢又滿 10 筆的標的</div>'}
+    ${c.bad ? line(`<span class="mu">最差 ${esc(c.bad.c)}</span>`, `${num(c.bad.n)} 筆，全部設定平均`, c.bad.avg) : ''}</div>`;
   $('view').innerHTML = `
-  <div class="px tm${tm.up ? '' : ' stale'}"><div class="flex"><div class="name"><b>TM</b>${NTM}<span class="cap">　BKTO-TM 時間差模擬</span></div>${runTag(tm, '運作 ' + num(tm.run_min) + ' 分')}</div>
-    ${hp('賺錢策略', tm.n_win, tm.n_ok)}<div class="cap" style="margin-top:6px">${num(tm.n_strat)} 組策略同時跑，其中 ${num(tm.n_ok)} 組已滿 30 筆</div></div>
-  <div class="tiles" style="grid-template-columns:repeat(3,1fr)">
-    <div class="tile"><div class="cap">本輪成交</div><div class="v">${num(tm.round_trades)}</div></div>
-    <div class="tile"><div class="cap">累計成交</div><div class="v">${num(tm.total_trades)}</div></div>
-    <div class="tile"><div class="cap">最新成交</div><div class="v">${tm.last_trade ? hm(tm.last_trade) : '—'}</div></div></div>
-  <div class="sec"><span>報價來源 ${so}/${sn} 正常</span><span>綠燈＝正常</span></div>
-  <div class="px"><div class="srcs">${Object.entries(tm.status || {}).map(([k, v]) => `<span><span class="led${v === '正常' ? '' : ' bad'}"></span>${esc(short[k] || k)}</span>`).join('')}</div></div>
-  <div class="sec"><span>最近 ${num(tm.n_recent)} 筆成交的累計走勢</span><span></span></div><div class="px" id="spk"></div>
-  <div class="sec"><span>賺最多 TOP 5（每筆名目 $${num(tm.notional || 200)}）</span><span>${num(tm.n_win)}/${num(tm.n_ok)} 組賺錢</span></div>
-  <div class="px">${(tm.top || []).map((s, i) => rk(s, i + 1)).join('') || '<div class="cap">還沒有滿 30 筆的策略</div>'}</div>
-  ${(tm.bottom || []).length ? `<div class="sec"><span>賠最多</span><span></span></div><div class="px">${tm.bottom.map(s => rk(s, '▼')).join('')}</div>` : ''}
-  <div class="sec"><span>各市場（所有策略淨利加總）</span><span></span></div>
-  <div class="tiles" style="grid-template-columns:repeat(4,1fr)">${Object.entries(tm.markets || {}).map(([k, m]) => `<div class="tile"><div class="cap">${k === '加密貨幣' ? '加密' : esc(k)}</div><div class="${m.trades ? cls(m.net) : 'mu'}" style="font-size:16px">${m.trades ? usd(m.net, 0) : '未成交'}</div><div class="cap">${num(m.n)} 組</div></div>`).join('')}</div>
-  <div class="sec"><span>最新成交</span><span></span></div><div class="px feed">${(tm.recent || []).map(r => `<div><span class="mu">${esc(r.time)}</span><span class="w">${esc(String(r.strategy).replace(/\(.*?\)/, ''))}　${esc(r.side)}</span><span class="${cls(r.net)}">${usd(r.net)}</span></div>`).join('') || '<div><span class="w mu">還沒有成交</span></div>'}</div>`;
-  spark($('spk'), 64, tm.spark);
+  <div class="px tm${tm.up ? '' : ' stale'}"><div class="flex"><div class="name"><b>TM</b>${NTM}<span class="cap">　BKTO-TM</span></div>${runTag(tm, '運作中')}</div>
+    <div class="tri" style="grid-template-columns:repeat(3,1fr)">${box(tm.n_win, 'up', '標的賺錢')}${box(tm.n_ok - tm.n_win, 'dn', '標的虧錢')}${box(tm.n_strat, '', '組在測')}</div>
+    <div class="cap" style="margin-top:12px"><span class="led${so < sn || !sn ? ' bad' : ''}"></span>報價 ${so}/${sn} 正常　<span class="led${tkOk ? '' : ' bad'}"></span>東京主機${tkOk ? '已連線' : '斷線'}${down.length ? `<div class="dn" style="margin-top:4px">${down.map(esc).join('、')} 異常</div>` : ''}</div></div>
+  ${(tm.cards || []).filter(c => c.n || c.key === 'tokyo').map(card).join('')}
+  ${lk && lk.n ? `<div class="px">${headr('兩邊對鎖', '同時買一邊、賣另一邊，賺價差收斂', lk.avg)}<div class="flex cap" style="margin-top:8px"><span>${lk.won == null ? `${num(lk.n)} 筆` : `賺 ${num(lk.won)} / ${num(lk.n)} 筆`}${lk.open ? `，還有 ${num(lk.open)} 筆沒平倉` : ''}</span><span>合計 ${usd(lk.net)}</span></div>${lk.at && nowS() - lk.at > 300 ? '<div class="cap dn" style="margin-top:6px">超過 5 分鐘沒更新</div>' : ''}</div>` : ''}
+  <div class="sec"><span>最新成交</span><span></span></div><div class="px feed">${tmFeed(6) || '<div><span class="w mu">還沒有成交</span></div>'}</div>
+  <div class="note">全部是假錢，每筆 $${num(tm.notional || 200)}。同一個標的有好幾組設定，只拿一組當代表；挑的是最好的那組，數字會偏樂觀。真錢帳戶在礦脈的 46金。</div>`;
 }
 
 const trG = (way) => (S.tr.groups || []).find(g => g.way === way);
@@ -558,7 +556,7 @@ function vSys() {
   <div class="seg"><button type="button" data-au="1" aria-pressed="${AUTO}"${AUTO ? ' class="on"' : ''}>開啟</button><button type="button" data-au="0" aria-pressed="${!AUTO}"${AUTO ? '' : ' class="on"'}>關閉</button></div>
   <div class="note">有真實事件才會放，模擬程式最多一分鐘一次。招式只是演出，不會影響下單或數字。</div>
   <div class="sec"><span>資料來源</span><span>多久讀一次</span></div>${box([['tm', '5 秒'], ['tr', '2 秒'], ['sp', '10 秒'], ['cl', '15 秒']].map(([k, t]) => r(`<span class="led ${S[k].up ? '' : 'bad'}"></span>${CAST[k].name}`, age(S[k]), t)).join('') + r(`<span class="led ${L && L.ok ? '' : 'bad'}"></span>46金`, L && L.last_ok ? '最後同步 ' + esc(String(L.last_ok).slice(11, 16)) : '還沒讀到', '5 秒'))}
-  <div class="sec"><span>警報規則</span></div>${box(r('程式沒有回應', '時神、攤主 20 秒；獵人 40 秒；影分身 60 秒', '紅燈', 'dn') + r('報價來源異常、觀測器停了', '來源要持續 20 秒才算', '紅燈', 'dn') + r('46金斷線或停機', '真錢帳戶', '紅燈', 'dn') + r('獵人開盤中沒掃描', '超過 3 分鐘', '紅燈', 'dn') + r('時神沒有新成交', '超過 30 分鐘', '黃燈', 'gd') + r('影分身有程式沒更新', '套利、領獎金、氣溫盤，超過 5 分鐘', '紅燈', 'dn') + r('盤口斷線、獵人回報錯誤', '盤口要持續 20 秒才算', '黃燈', 'gd'))}
+  <div class="sec"><span>警報規則</span></div>${box(r('程式沒有回應', '時神、攤主 20 秒；獵人 40 秒；影分身 60 秒', '紅燈', 'dn') + r('報價來源異常、觀測器停了', '來源要持續 20 秒才算', '紅燈', 'dn') + r('46金斷線或停機', '真錢帳戶', '紅燈', 'dn') + r('獵人開盤中沒掃描', '超過 3 分鐘', '紅燈', 'dn') + r('時神沒有新成交', '兩台一起算，超過 30 分鐘', '黃燈', 'gd') + r('東京主機斷線', '超過 3 分鐘', '黃燈', 'gd') + r('影分身有程式沒更新', '套利、領獎金、氣溫盤，超過 5 分鐘', '紅燈', 'dn') + r('盤口斷線、獵人回報錯誤', '盤口要持續 20 秒才算', '黃燈', 'gd'))}
   <div class="sec"><span>安全</span></div>${box(r('操作權限', '不能下單，也不能改設定', '只能看') + r('配對', '換手機要重新掃 QR Code', '已配對') + r('推播通知', '警報只顯示在 App 裡', '沒有'))}`;
   $('now').onclick = async () => {
     const t = lastOk, show = (m) => { nowMsg = m; if (tab === 'sys' && S) render(); };
