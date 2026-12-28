@@ -34,7 +34,7 @@
         b(k) { for (let i = 0; i < 8; i++) ring(k, k.X, k.Y, 230 * (1 - ((k.t * .8 + i / 8) % 1)), i % 2 ? '#7fe3ff' : '#e5b454', 3); for (let i = 5; i > 0; i--) alpha(k, .5 - i * .08, () => k.actor(i * 20 * (1 - k.q), 0)); },
         f(k) { for (let c = 0; c < 6; c++) { const x = k.W - ((k.t * 190 + c * 46) % (k.W + 60)), y = k.Y + 78; for (let i = 0; i < 15; i++) { const h = i; k.R(x + i, y - h, 2, h * 2 + 1, c % 2 ? '#7fe3ff' : '#ffffff'); } } for (let i = 0; i < 18; i++) { const y = rn(i) * k.H; k.R(k.W - ((k.t * (260 + rn(i + 7) * 300) + rn(i + 3) * 400) % (k.W + 80)), y, 40, 1, '#bfefff'); } },
         p: (k) => [Math.round(26 * (1 - k.q)) - 10, 0, 1]},
-      {n: '零點六秒斬', s: '你眨眼，我收工', w: '賺錢策略變多時',
+      {n: '零點六秒斬', s: '你眨眼，我收工', w: '賺錢標的變多時',
         b(k) { rays(k, '#bfefff', 20, k.t * .5, .16); for (let i = 1; i < 5; i++) alpha(k, .42 - i * .08, () => k.actor(Math.sin(k.t * 15 - i * .5) * 62, 0)); },
         f(k) { for (let i = 0; i < 10; i++) { const u = (k.q - i * .055) * 6; if (u < 0 || u > 2.6) continue; const y = k.Y - 100 + rn(i) * 200, d = (rn(i + 5) - .5) * 220, e = out(u), w = u < 1 ? 7 : 7 - (u - 1) * 4; line(k, -10, y - d, -10 + (k.W + 20) * e, y - d + 2 * d * e, i % 2 ? '#ffffff' : '#7fe3ff', Math.max(1, w)); } if (k.q > .62) { const e = out((k.q - .62) * 6); line(k, k.X - 95 * e, k.Y - 95 * e, k.X + 95 * e, k.Y + 95 * e, '#ffd24a', 9); line(k, k.X + 95 * e, k.Y - 95 * e, k.X - 95 * e, k.Y + 95 * e, '#ffd24a', 9); } },
         p: (k) => [k.q < .55 ? Math.round(Math.sin(k.t * 15) * 62) : 0, 0, Math.sin(k.t * 15) < 0 ? 1 : 0]},
