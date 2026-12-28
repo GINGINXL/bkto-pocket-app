@@ -13,7 +13,7 @@
 <title>BKTO-HQ</title>
 <script src="characters.js?v=4"></script>
 <script src="buildings.js?v=4"></script>
-<script src="skills.js?v=2"></script>
+<script src="skills.js?v=3"></script>
 <style>
 :root{--bg:#10171a;--panel:#182226;--press:#223036;--line:#2b393e;--ink:#e9ece6;--mute:#93a4a7;--up:#5cc792;--dn:#ef7b6c;--gold:#e5b454;--goldink:#1b1606;--cy:#7fc4d6;--tl:#78cdbb;--warn:#e5b454}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -96,10 +96,9 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 0 20px}
 .seg.who button{display:flex;align-items:center;justify-content:center;font-size:14px}
 .seg.who .on .led{box-shadow:0 0 0 2px var(--goldink)}
 .seg.who{margin-bottom:16px}
+.tri{display:grid;grid-template-columns:repeat(4,1fr);margin-top:12px;text-align:center}.tri b{display:block;font-size:26px;line-height:1.2}.tri span{font-size:12px;color:var(--mute)}.tri div+div{border-left:1px solid var(--line)}
+.kv3{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;padding:7px 0;border-top:1px solid var(--line)}.kv3 b{white-space:nowrap}
 .seg.who button{padding:0 2px;font-size:13px}.seg.who .led{margin-right:5px}
-.duel{display:grid;grid-template-columns:1fr 1px 1fr;gap:0 14px;margin-top:12px}.duel>i{background:var(--line)}
-.duel .hd2{display:flex;align-items:center;gap:9px;margin-bottom:8px}.duel .hd2 b{display:block;font-size:15px}
-.duel .kv2{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-top:1px solid var(--line)}.duel .kv2 span{color:var(--mute)}
 .row{display:flex;align-items:center;gap:11px;width:100%;min-height:64px;padding:10px 14px;border-top:1px solid var(--line);transition:background .12s}
 .row:first-child{border-top:0}
 .row:active,.card:active{background:var(--press)}
@@ -308,7 +307,7 @@ function mineFrame(g, R, n) {
 }
 setInterval(() => { if (!ANIM || document.hidden) return; FR.n++; SCENES.forEach(o => { if (o.c.isConnected) drawScene(o); }); }, 140);
 function news() {                                           // compare with the last reading; the first reading never fires
-  const L = (S.mine || {}).live46, r = (S.tr.bets || []).find(b => b.won != null), now = {tm: S.tm.last_trade, tr: r && r.end, sp: (S.sp.stats || {}).fills, cl: (S.cl.me || {}).settled, m46: L && L.trades};
+  const L = (S.mine || {}).live46, r = (S.tr.bets || []).find(b => b.won != null), now = {tm: S.tm.last_trade, tr: r && r.end, sp: (S.sp.stats || {}).fills, cl: S.cl.settled, m46: L && L.trades};
   Object.keys(now).forEach(k => { if (now[k] == null) return; if (SEEN[k] != null && SEEN[k] !== now[k]) COINS[k] = FR.n; SEEN[k] = now[k]; });
   if (!ANIM) SCENES.forEach(o => { if (o.c.isConnected) drawScene(o); });
 }
@@ -326,12 +325,12 @@ function omens() {                                          // real events pick 
   const tm = S.tm, tr = S.tr, st = S.sp.stats || {}, L = (S.mine || {}).live46, bets = (tr.bets || []).filter(b => b.won != null);
   const end = bets.reduce((m, b) => Math.max(m, b.end), 0), last = bets.filter(b => b.end === end), code = L && L.status && L.status.code, red = L && L.status && L.status.level === 'red';
   const now = {tmT: tm.last_trade, tmW: tm.n_win, quiet: S.alerts.some(a => a.id === 'tm_quiet'), bet: end, res: nextEnd(), fills: st.fills, wins: st.wins, legs: st.legfails, open: S.sp.market_open, mT: L && L.trades, mP: L && L.pnl, live: code === 'live', red,
-    cS: (S.cl.me || {}).settled, cN: (S.cl.me || {}).net, cBeat: S.cl.me && S.cl.him && S.cl.me.per != null && S.cl.him.per != null ? S.cl.me.per > S.cl.him.per : null, cBad: S.alerts.some(a => a.id === 'cl_feed' || a.id === 'cl_down')};
+    cW: S.cl.win && S.cl.win.length, cTop: S.cl.win && S.cl.win[0] && S.cl.win[0].name, cBad: S.alerts.some(a => a.who === 'cl')};
   const was = Object.assign({}, OM), ch = (k) => was[k] != null && now[k] != null && was[k] !== now[k], more = (k) => ch(k) && now[k] > was[k]; Object.assign(OM, now);
   const net = ((tm.recent || [])[0] || {}).net; let c = null;
   if (more('red')) c = ['m46', 3]; else if (more('mT')) c = ['m46', now.mP > was.mP ? 0 : 1]; else if (more('live')) c = ['m46', 2];
   else if (more('bet')) c = ['tr', last.some(b => b.won) ? 0 : 1]; else if (more('legs')) c = ['sp', 2]; else if (more('wins')) c = ['sp', 1]; else if (more('fills')) c = ['sp', 0]; else if (ch('open') && !now.open) c = ['sp', 3];
-  else if (more('cBad')) c = ['cl', 3]; else if (more('cBeat')) c = ['cl', 2]; else if (more('cS') && now.cN !== was.cN) c = ['cl', now.cN > was.cN ? 0 : 1];
+  else if (more('cBad')) c = ['cl', 3]; else if (ch('cW')) c = ['cl', now.cW > was.cW ? 0 : 1]; else if (ch('cTop')) c = ['cl', 2];
   else if (more('quiet')) c = ['tm', 3]; else if (more('tmW')) c = ['tm', 2]; else if (more('res')) c = ['tr', 3]; else if (more('tmT') && net) c = ['tm', net > 0 ? 0 : 1];
   if (!c || !AUTO || !ANIM || tab !== 'home' || window.Skills.busy() || !$('pair').hidden || (c[0] !== 'm46' && Date.now() - lastAuto < 60000)) return;
   lastAuto = Date.now(); window.Skills.cast(c[0], c[1], true);
@@ -394,7 +393,7 @@ function vHome() {
     ${T2 ? homeRow('tr', tr, NTR + ' ' + T2.label, `${T2.n}/${tr.need} 注，最高溫盤`, usd(T2.pnl), cls(T2.pnl), trState(T2), 'W') : ''}
     ${BK ? homeRow('tr', tr, NTR + ' BK', `${BK.n}/${tr.need} 注，5 分盤`, usd(BK.pnl), cls(BK.pnl), trState(BK), 'BK') : ''}
     ${homeRow('sp', sp, NSP, sp.market_open ? `交易中，持倉 ${num((sp.stats || {}).npos)} 組` : `休市中，持倉 ${num((sp.stats || {}).npos)} 組`, twd(net), cls(net), '累計損益')}
-    ${homeRow('cl', S.cl, NCL, `${S.cl.ok ? '同時做 ' + num(S.cl.n_live) + ' 個盤' : '盤口斷線'}，結算 ${num((S.cl.me || {}).settled)} 個`, usd((S.cl.me || {}).net), cls((S.cl.me || {}).net), '累計損益')}
+    ${homeRow('cl', S.cl, NCL, `${num((S.cl.win || []).length + (S.cl.trial || []).length + (S.cl.wait || []).length)} 組在跑，${num((S.cl.wait || []).length)} 組等結算`, num((S.cl.win || []).length) + ' 組', (S.cl.win || []).length ? 'up' : 'mu', '贏錢中')}
   </div>
   <div class="sec"><span>時神最新成交</span><button type="button" class="link" data-who="tm" data-go="detail">看明細</button></div><div class="px feed">${FEED.tm() || '<div><span class="w mu">還沒有動態</span></div>'}</div>
   <div class="note">四個程式都只是模擬，不下真單；只有 46金是真錢帳戶。逆轉攤主是嚴格版，每注 $1。</div>`;
@@ -480,34 +479,23 @@ function vSp() {
   <div class="note">金額是新台幣，模擬本金 ${twd(st.initial).replace('+', '')}。只在台股交易時段（09:00–13:25）出手，休市時只看不下。</div>`;
 }
 
+const KIND = {'套利': ['跨平台套利', '同一題在兩個平台各買一邊'], '領獎金': ['領獎金', '掛單等平台發獎金'], '氣溫': ['氣溫盤', '傍晚前買幾乎確定的溫度，抱到結算'], '錢包': ['錢包分身', '照抄高手錢包的掛單方式']};
 function vCl() {
-  const c = S.cl, me = c.me || {}, him = c.him || {}, per = (x) => x == null ? '—' : usd(x), day = (t) => t ? md(t) : '—', k0 = (x) => x == null ? '—' : (x < 0 ? '-' : x > 0 ? '+' : '') + '$' + Math.abs(Math.round(x)).toLocaleString('en-US');
-  const col = (id, t, s, o) => `<div><div class="hd2"><span class="av" id="${id}"></span><div><b>${t}</b><span class="cap">${s}</span></div></div><div class="cap">每花 $100</div><div class="mid ${cls(o.per)}" style="font-size:25px;margin-bottom:8px">${per(o.per)}</div>
-    ${[['總損益', `<b class="${cls(o.net)}">${Math.abs(o.net) < 1000 ? usd(o.net) : k0(o.net)}</b>`], ['已結算', num(o.settled) + ' 個盤'], ['未結算', num(o.open) + ' 個盤'], ['兩邊都買到', o.both == null ? '—' : o.both + '%']].map(([a, b]) => `<div class="kv2"><span>${a}</span><div>${b}</div></div>`).join('')}</div>`;
-  const mx = Math.max(1, ...(c.days || []).map(d => Math.abs(d[1])));
+  const c = S.cl, win = c.win || [], trial = c.trial || [], wait = c.wait || [], run = win.concat(trial), all = run.concat(wait), sum = (a) => a.reduce((t, r) => t + r.net, 0);
+  const box = (n, k, lab) => `<div><b class="${n ? k : 'mu'}">${num(n)}</b><span>${lab}</span></div>`;
+  const line = (r, w) => `<div class="kv3"><span>${esc(String(r.name).replace(/^(領獎金|氣溫盤)・/, ''))}${r.tag ? ` <span class="tag warn">${esc(r.tag)}</span>` : ''}</span><b class="${w ? 'mu' : cls(r.net)}">${w ? (r.open ? '押 $' + num(Math.round(r.locked)) : '還沒買到') : usd(r.net)}</b></div>`;
+  const card = (k) => {
+    const a = run.filter(r => r.kind === k), w = wait.filter(r => r.kind === k), [t, how] = KIND[k] || [k, ''], won = a.filter(r => r.net > 0).length, base = k === '領獎金' && a.length && a.every(r => r.base === a[0].base) ? `，每組本金 $${num(a[0].base)}` : '';
+    const [big, lab, cc] = !a.length ? ['等結算', `${w.length} 組`, 'gd'] : k === '套利' ? [usd(sum(a)), `${a.length} 組合計`, cls(sum(a))] : [`${won} / ${a.length}`, '組有賺', ''];
+    return `<div class="px"><div class="flex" style="align-items:flex-start"><div style="min-width:0"><div class="name">${esc(t)}</div><div class="cap">${how}${base}</div></div><div style="text-align:right;white-space:nowrap"><div class="mid ${cc}">${big}</div><div class="cap">${lab}</div></div></div><div style="margin-top:10px">${a.map(r => line(r)).join('')}${w.map(r => line(r, 1)).join('')}</div></div>`; };
+  const kinds = [...new Set(Object.keys(KIND).concat(all.map(r => r.kind)))].filter(k => all.some(r => r.kind === k)), bad = (c.stale || []).length;
+  const span = (o) => o.hi < 0 ? `賠 $${(-o.hi).toFixed(2)}～${(-o.lo).toFixed(2)}` : `${usd(o.lo)}～${usd(o.hi)}`;
   $('view').innerHTML = `
-  <div class="px cl${c.up ? '' : ' stale'}"><div class="flex"><div class="name"><b>CL</b>${NCL}<span class="cap">　BKTO-CL</span></div>${!c.up ? '<span class="tag red">沒有回應</span>' : c.ok ? '<span class="tag">模擬中</span>' : '<span class="tag red">盤口斷線</span>'}</div>
-    <div class="cap" style="margin-top:6px">照著高手錢包 RN1 的做法用假錢跟著做，右邊是他本人的真實成績</div>
-    <div class="duel">${col('avMe', '分身', '假錢，每檔 5 股', me)}<i></i>${col('avHim', '本尊 RN1', '真錢', him)}</div>
-    <div class="cap" style="margin-top:8px">兩邊都從 ${day(c.since)} 開始算</div></div>
-  <div class="tiles" style="grid-template-columns:repeat(3,1fr)">
-    <div class="tile"><div class="cap">正在做</div><div class="v">${num(c.n_live)}<span class="cap"> 個盤</span></div></div>
-    <div class="tile"><div class="cap">看過</div><div class="v">${num(c.watched)}<span class="cap"> 個盤</span></div></div>
-    <div class="tile"><div class="cap">報價延遲</div><div class="v">${c.lag == null ? '—' : c.lag}<span class="cap"> 秒</span></div></div></div>
-  <div class="sec"><span>分身的錢從哪來</span><span></span></div>
-  <div class="tiles" style="grid-template-columns:1fr 1fr"><div class="tile"><div class="cap">兩邊配成對</div><div class="v ${cls(me.pair)}">${usd(me.pair)}</div></div><div class="tile"><div class="cap">只買到一邊</div><div class="v ${cls(me.left)}">${usd(me.left)}</div></div></div>
-  ${(c.days || []).length ? `<div class="sec"><span>分身每天結算</span><span></span></div><div class="px">${c.days.map(d => `<div class="hp" style="margin:0;padding:5px 0;grid-template-columns:42px 1fr 74px"><span class="mu">${esc(d[0].replace('-', '/'))}</span><div class="bar"><i class="${d[1] >= 0 ? 'fu' : 'fd'}" style="width:${Math.round(Math.abs(d[1]) / mx * 100)}%"></i></div><span class="${cls(d[1])}" style="text-align:right">${usd(d[1])}</span></div>`).join('')}</div>` : ''}
-  <div class="sec"><span>正在做的盤</span><span>成交多的在前</span></div>
-  <div class="px">${(c.playing || []).map(m => `<div class="rk" style="grid-template-columns:1fr auto"><div><div class="w">${esc(m.title)}</div><div class="cap">${m.score ? '比分 ' + esc(m.score) : '比分還沒來'}</div></div><div class="cap" style="text-align:right">${m.n ? `<span style="color:var(--ink)">${num(m.qa)} / ${num(m.qb)} 股</span><br>${num(m.n)} 筆成交` : '還沒成交'}</div></div>`).join('') || '<div class="cap">現在沒有進行中的比賽</div>'}</div>
-  <div class="sec"><span>分身最近結算</span><span></span></div>
-  <div class="px feed">${(c.done || []).map(r => `<div><span class="mu">${day(r.t)}</span><span class="w">${esc(r.title)}</span><span class="${cls(r.net)}">${usd(r.net)}</span></div>`).join('') || '<div><span class="w mu">還沒有結算</span></div>'}</div>
-  <div class="sec"><span>本尊剛剛的成交</span><span>真錢</span></div>
-  <div class="px feed">${(c.feed || []).map(f => `<div><span class="mu">${f.t ? hm(f.t) : ''}</span><span class="w">${f.side === 'BUY' ? '買' : '賣'} ${esc(f.outcome)}　${esc(f.title)}</span><span>$${num(Math.round(f.usd))}</span></div>`).join('') || '<div><span class="w mu">還沒有抓到</span></div>'}</div>
-  <div class="sec"><span>四組分身</span><span>每花 $100</span></div>
-  <div class="px">${(c.accounts || []).map((a, i) => `<div class="rk"><span class="n">${i + 1}</span><div><div class="w">${esc(a.name)}</div><div class="cap">結算 ${num(a.settled)} 個盤，總損益 ${k0(a.net)}</div></div><div class="v ${cls(a.per)}">${per(a.per)}</div></div>`).join('')}</div>
-  ${((c.watch || {}).rows || []).length ? `<div class="sec"><span>觀察中的高手錢包</span><span>${esc(c.watch.date)} 更新</span></div><div class="px">${c.watch.rows.map(w => `<div class="rk" style="grid-template-columns:1fr 82px"><div><div class="w"><b>${esc(w.name)}</b>　${esc(w.play)}</div><div class="cap">${esc(w.note || '')}</div></div><div class="v ${cls(w.pair + w.left)}">${k0(w.pair + w.left)}<div class="cap" style="font-weight:400">近 ${num(w.days)} 天</div></div></div>`).join('')}</div>` : ''}
-  <div class="note">全部是假錢，不下真單。模擬的成交量可能比真實多，尤其 1,500 股那兩組，金額不能當真，看每花 $100 的比較就好。</div>`;
-  $('avMe').append(head('cl')); const h = mk(20, 20); h.getContext('2d').drawImage(shadowOf('c1'), 6, 3, 20, 20, 0, 0, 20, 20); $('avHim').append(h);
+  <div class="px cl${c.up ? '' : ' stale'}"><div class="flex"><div class="name"><b>CL</b>${NCL}<span class="cap">　BKTO-CL</span></div>${!c.up ? '<span class="tag red">沒有回應</span>' : bad ? '<span class="tag red">有程式沒更新</span>' : '<span class="tag">模擬中</span>'}</div>
+    <div class="tri">${box(win.length, 'up', '贏錢')}${box(trial.length, 'dn', '打平或虧')}${box(wait.length, 'gd', '等結算')}${box(c.n_off, 'mu', '已停')}</div>${bad ? `<div class="cap dn" style="margin-top:10px">${c.stale.map(esc).join('、')} 超過 5 分鐘沒更新，下面是舊數字</div>` : ''}</div>
+  ${kinds.map(card).join('') || '<div class="px cap">目前沒有在跑的模擬</div>'}
+  ${(c.old || []).length ? `<div class="sec"><span>已停的紀錄</span><span>每投入 $100</span></div><div class="px">${c.old.map(o => `<div class="rk" style="grid-template-columns:1fr auto"><div><div class="w">${esc(o.name)}，${num(o.n)} 組</div><div class="cap">${o.won ? `${num(o.won)} 組有賺` : '全部虧錢'}</div></div><div class="cap ${o.hi < 0 ? 'dn' : ''}">${span(o)}</div></div>`).join('')}</div>` : ''}
+  <div class="note">全部是假錢，不下真單。每投入 $100 賺超過 $1，或套利扣掉單邊虧損後還是正的，才算「贏錢」。「試算」是從同一份紀錄挑出來算的，沒有單獨開帳戶。</div>`;
 }
 
 function vDetail() { ({tm: vTm, tr: vTr, sp: vSp, cl: vCl})[who](); $('view').firstElementChild.after(skillBox(who)); $('view').prepend(ptabs()); }
@@ -579,7 +567,7 @@ function vSys() {
   <div class="seg"><button type="button" data-au="1" aria-pressed="${AUTO}"${AUTO ? ' class="on"' : ''}>開啟</button><button type="button" data-au="0" aria-pressed="${!AUTO}"${AUTO ? '' : ' class="on"'}>關閉</button></div>
   <div class="note">有真實事件才會放，模擬程式最多一分鐘一次。招式只是演出，不會影響下單或數字。</div>
   <div class="sec"><span>資料來源</span><span>多久讀一次</span></div>${box([['tm', '5 秒'], ['tr', '2 秒'], ['sp', '10 秒'], ['cl', '15 秒']].map(([k, t]) => r(`<span class="led ${S[k].up ? '' : 'bad'}"></span>${CAST[k].name}`, age(S[k]), t)).join('') + r(`<span class="led ${L && L.ok ? '' : 'bad'}"></span>46金`, L && L.last_ok ? '最後同步 ' + esc(String(L.last_ok).slice(11, 16)) : '還沒讀到', '5 秒'))}
-  <div class="sec"><span>警報規則</span></div>${box(r('程式沒有回應', '時神、攤主 20 秒；獵人 40 秒；影分身 60 秒', '紅燈', 'dn') + r('報價來源異常、觀測器停了', '來源要持續 20 秒才算', '紅燈', 'dn') + r('46金斷線或停機', '真錢帳戶', '紅燈', 'dn') + r('獵人開盤中沒掃描', '超過 3 分鐘', '紅燈', 'dn') + r('時神沒有新成交', '超過 30 分鐘', '黃燈', 'gd') + r('影分身盤口斷線或停住', '要持續 20 秒才算', '紅燈', 'dn') + r('影分身抓不到本尊', '超過 5 分鐘', '黃燈', 'gd') + r('盤口斷線、獵人回報錯誤', '盤口要持續 20 秒才算', '黃燈', 'gd'))}
+  <div class="sec"><span>警報規則</span></div>${box(r('程式沒有回應', '時神、攤主 20 秒；獵人 40 秒；影分身 60 秒', '紅燈', 'dn') + r('報價來源異常、觀測器停了', '來源要持續 20 秒才算', '紅燈', 'dn') + r('46金斷線或停機', '真錢帳戶', '紅燈', 'dn') + r('獵人開盤中沒掃描', '超過 3 分鐘', '紅燈', 'dn') + r('時神沒有新成交', '超過 30 分鐘', '黃燈', 'gd') + r('影分身有程式沒更新', '套利、領獎金、氣溫盤，超過 5 分鐘', '紅燈', 'dn') + r('盤口斷線、獵人回報錯誤', '盤口要持續 20 秒才算', '黃燈', 'gd'))}
   <div class="sec"><span>安全</span></div>${box(r('操作權限', '不能下單，也不能改設定', '只能看') + r('配對', '換手機要重新掃 QR Code', '已配對') + r('推播通知', '警報只顯示在 App 裡', '沒有'))}`;
   $('now').onclick = async () => {
     const t = lastOk, show = (m) => { nowMsg = m; if (tab === 'sys' && S) render(); };
