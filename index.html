@@ -431,6 +431,10 @@ const trBets = (n) => (S.tr.bets || []).slice(0, n).map(b => `<div><span class="
 const trCard = (g, N) => `<div class="px"><div class="flex"><div><div class="mid">${esc(g.label)}</div><div class="cap">${esc(g.say)}</div></div><div style="text-align:right"><div class="mid ${cls(g.pnl)}" data-n="g${g.way}${g.round}">${usd(g.pnl)}</div><div class="cap${g.state === 'win' ? ' gd' : ''}">${trState(g)}</div></div></div>
   <div class="race"><i style="width:${g.n / N * 100}%"></i>${(g.way === 'W' ? [] : g.wins).map(w => `<svg viewBox="0 0 22 34" style="left:${w / N * 100}%" aria-hidden="true"><path d="M13 1 3 19h7L8 33 19 14h-7z"/></svg>`).join('')}</div>
   <div class="flex cap"><span>${g.n}／${N} 注</span><span>${esc(g.hit)} ${g.wins.length} 次${g.wait ? `，等結果 ${g.wait}` : ''}</span></div></div>`;
+const trBoards = (N) => (S.tr.boards || []).map(b => `<div class="sec"><span style="font-size:20px;color:var(--gold,#e7bd59)">${esc(b.name)}</span><span>${esc(b.sub)}</span></div>
+  ${b.rows.map((r, i) => `<div class="px"><div class="flex"><div class="mid">${i + 1}　${esc(r.name)}</div><div class="mid ${r.per == null || Math.abs(r.per) < .01 ? 'mu' : cls(r.per)}">${r.per == null ? '等第一注' : (r.per > 0 ? '+' : '−') + Math.abs(r.per * 100).toFixed(1) + '¢'}</div></div>
+    <div class="gd" style="font-size:14px;margin-top:4px">在 ${esc(r.where)} 玩</div><div style="font-size:14px;line-height:1.55;margin-top:2px">${esc(r.how)}</div>
+    <div class="cap" style="margin-top:4px">${esc(r.what)}<br>${r.n ? `${r.n} 注，${esc(r.src)}` : esc(r.src)}；即時 ${r.live}／${N}${r.wait ? `，等結果 ${r.wait}` : ''}</div></div>`).join('')}`).join('') + '<div class="cap" style="margin:6px 2px">數字是每下 $1 平均賺賠</div>';
 function vTr() {
   const tr = S.tr, ne = nextEnd(), N = tr.need || 90, z = tr.sizes || [];
   $('view').innerHTML = `
@@ -438,6 +442,7 @@ function vTr() {
     <div class="flex" style="margin-top:8px"><div><div class="cap">本盤倒數</div><div class="big gd" data-end="${ne || ''}">—</div></div>
     <div style="text-align:right;font-size:12px;color:var(--mute);line-height:1.5">測試中：${esc([...new Set((tr.groups || []).map(g => g.label))].join('、') || '無')}<br>滿 ${N} 注是賺的才過關<br>模擬，每注 $1</div></div>
     <div class="bar" style="height:9px;margin-top:8px"><i class="fg" data-endbar="${ne || ''}" data-len="300" style="width:0"></i></div></div>
+  ${tr.boards && tr.boards.length ? trBoards(N) : ''}
   <div class="sec"><span>成績（各組分開看，不要相加）</span><span>⚡ 翻中</span></div>
   ${(tr.groups || []).map(g => trCard(g, N)).join('')}
   ${z.length && z[0].n ? `<div class="sec"><span>天氣如果下大一點</span><span>同樣 ${z[0].n} 注</span></div>
