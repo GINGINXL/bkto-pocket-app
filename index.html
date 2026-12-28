@@ -373,11 +373,10 @@ const stOf = (L) => L ? (L.status || {label: L.mode || '—', level: 'grey', why
 const homeRow = (k, o, title, sub, val, vc, lab, dur) => `<button type="button" class="row${o.up ? '' : ' stale'}" data-who="${k}" data-go="detail"><span class="av" data-av="${k}"></span>
   <span class="g"><div class="ti"><span class="led ${ledOf(k)}"></span>${title}</div><div class="cap">${o.up ? sub : '沒有回應'}</div></span><span class="va ${vc}"><span data-n="${k}${dur || ''}">${val}</span><div class="cap">${lab}</div></span>${GO}</button>`;
 function vHome() {
-  const v = $('view'), tm = S.tm, tr = S.tr, sp = S.sp, L = (S.mine || {}).live46, st = stOf(L), best = (tm.top || [])[0], net = spNet(), ne = nextEnd(), P = pano();
+  const v = $('view'), tm = S.tm, tr = S.tr, sp = S.sp, L = (S.mine || {}).live46, st = stOf(L), best = (tm.top || [])[0], net = spNet(), P = pano();
   if (!$('hb')) { v.innerHTML = '<div id="hp"></div><div id="hb"></div>'; $('hp').append(P); }
   P.querySelectorAll('[data-who]').forEach(b => b.classList.toggle('off', !(S[b.dataset.who] || {}).up)); P.querySelector('[data-mine]').classList.toggle('off', st.level === 'red');
-  const T2 = trG('W'), BK = trG('BK');
-  const left = (t) => `下一盤 <span data-end="${t || ''}">—</span>`;
+  const trSum = (k) => (tr.groups || []).reduce((t, g) => t + (g[k] || 0), 0);   // one row for all methods; the detail page keeps them apart
   $('hb').innerHTML = `
   <button type="button" class="px card" data-mine="46"><div class="flex"><span class="cap">46金 帳戶剩餘（真錢）</span>${stTag(st)}</div>
     <div class="flex" style="align-items:flex-end;margin-top:3px"><div class="big" data-n="eq">${L ? U(L.equity) : '—'}</div><div class="flex"><div data-n="pnl" class="mid ${L ? cls(L.pnl) : 'mu'}">${L ? (L.pnl > 0 ? '+' : '') + U(L.pnl) : '—'}</div>${GO}</div></div>
@@ -385,8 +384,7 @@ function vHome() {
   <div class="sec"><span>模擬程式</span><button type="button" class="link" data-go="alert" style="color:var(--mute)">${okLine()}</button></div>
   <div class="px list">
     ${homeRow('tm', tm, NTM, `${num(tm.n_win)}/${num(tm.n_ok)} 組賺錢`, best ? usd(best.net) : '—', cls(best && best.net), '最佳策略')}
-    ${T2 ? homeRow('tr', tr, NTR + ' ' + T2.label, `${T2.n}/${tr.need} 注，最高溫盤`, usd(T2.pnl), cls(T2.pnl), trState(T2), 'W') : ''}
-    ${BK ? homeRow('tr', tr, NTR + ' BK', `${BK.n}/${tr.need} 注，5 分盤`, usd(BK.pnl), cls(BK.pnl), trState(BK), 'BK') : ''}
+    ${homeRow('tr', tr, NTR, `已結算 ${num(trSum('n'))} 注，等結算 ${num(trSum('wait'))} 注`, usd(trSum('pnl')), cls(trSum('pnl')), '累計損益')}
     ${homeRow('sp', sp, NSP, sp.market_open ? `交易中，持倉 ${num((sp.stats || {}).npos)} 組` : `休市中，持倉 ${num((sp.stats || {}).npos)} 組`, twd(net), cls(net), '累計損益')}
     ${homeRow('cl', S.cl, NCL, `${num((S.cl.win || []).length + (S.cl.trial || []).length + (S.cl.wait || []).length)} 組在跑，${num((S.cl.wait || []).length)} 組等結算`, num((S.cl.win || []).length) + ' 組', (S.cl.win || []).length ? 'up' : 'mu', '贏錢中')}
   </div>
@@ -420,7 +418,6 @@ function vTm() {
 }
 
 const trG = (way) => (S.tr.groups || []).find(g => g.way === way);
-const trState = (g) => g.state === 'win' ? '勝利組' : g.state === 'lose' ? '沒過關' : '測試中';
 const trBets = (n) => (S.tr.bets || []).slice(0, n).map(b => `<div><span class="mu">${md(b.end)}</span><span class="w">${esc(b.way)}　${esc(b.asset)}　${b.won == null ? '<span class="mu">等結果</span>' : b.won ? '<b class="up">中了</b>' : '沒中'}</span><span class="${b.pnl == null ? 'mu' : cls(b.pnl)}">${b.pnl == null ? '—' : usd(b.pnl)}</span></div>`).join('');
 const trWay = (w) => w === '天氣' || w === 'W';
 const trFeed = (n) => (S.tr.bets || []).slice(0, n).map(b => `<div><span class="tag ${trWay(b.way) ? 'cy' : 'warn'}">${trWay(b.way) ? '天氣' : '翻盤'}</span><span class="w">${esc(b.asset)}</span>${b.won == null ? '<span class="gd">等結算</span>' : `<span class="${cls(b.pnl)}">${usd(b.pnl)}</span>`}</div>`).join('');
