@@ -66,12 +66,6 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 0 20px}
 .rk .v{text-align:right;font-size:15px;font-weight:600}
 .bar{height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:6px}
 .bar i{display:block;height:100%;border-radius:3px}
-.mk{display:grid;grid-template-columns:46px 1fr 50px 50px;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
-.mk:first-child{border-top:0}
-.mk .a{font-size:15px;font-weight:600}
-.split{height:12px;display:flex;gap:2px;border-radius:4px;overflow:hidden}
-.split i{display:block;height:12px}
-.mk .p{font-size:14px;text-align:right}
 .hist{display:grid;grid-template-columns:42px 1fr;gap:6px;align-items:center;padding:4px 0;font-size:12px}
 .hist span{display:flex;gap:3px}
 .hist i{flex:1;max-width:22px;height:10px;border-radius:2px;display:block}
@@ -97,6 +91,8 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 0 20px}
 .seg.who .on .led{box-shadow:0 0 0 2px var(--goldink)}
 .seg.who{margin-bottom:16px}
 .tri{display:grid;grid-template-columns:repeat(4,1fr);margin-top:12px;text-align:center}.tri b{display:block;font-size:26px;line-height:1.2}.tri span{font-size:12px;color:var(--mute)}.tri div+div{border-left:1px solid var(--line)}
+.th,.t3{display:grid;grid-template-columns:1fr 82px 74px;gap:8px;align-items:center}.th{font-size:12px;color:var(--mute);margin-top:12px;padding-bottom:6px}.th span+span,.t3>*+*{text-align:right}.t3{padding:8px 0;border-top:1px solid var(--line);font-size:14px}.t3 i{display:block;font-style:normal;font-size:12px;color:var(--mute)}
+.race i.fg{background:var(--gold)}
 .kv3{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;padding:7px 0;border-top:1px solid var(--line)}.kv3 b{white-space:nowrap}
 .seg.who button{padding:0 2px;font-size:13px}.seg.who .led{margin-right:5px}
 .row{display:flex;align-items:center;gap:11px;width:100%;min-height:64px;padding:10px 14px;border-top:1px solid var(--line);transition:background .12s}
@@ -186,7 +182,6 @@ const mmss = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padSta
 const hm = (t) => { const d = new Date(t * 1000); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 const md = (t) => { const d = new Date(t * 1000); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm(t); };
 const nowS = () => Date.now() / 1000 + OFF;
-const cent = (v) => (v * 100 >= 99 || v * 100 <= 1 ? (v * 100).toFixed(1).replace('.0', '') : Math.round(v * 100)) + '¢';
 
 /* ---------- pixel helpers ---------- */
 function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
@@ -427,29 +422,28 @@ function vTm() {
 const trG = (way) => (S.tr.groups || []).find(g => g.way === way);
 const trState = (g) => g.state === 'win' ? '勝利組' : g.state === 'lose' ? '沒過關' : '測試中';
 const trBets = (n) => (S.tr.bets || []).slice(0, n).map(b => `<div><span class="mu">${md(b.end)}</span><span class="w">${esc(b.way)}　${esc(b.asset)}　${b.won == null ? '<span class="mu">等結果</span>' : b.won ? '<b class="up">中了</b>' : '沒中'}</span><span class="${b.pnl == null ? 'mu' : cls(b.pnl)}">${b.pnl == null ? '—' : usd(b.pnl)}</span></div>`).join('');
-const trCard = (g, N) => `<div class="px"><div class="flex"><div><div class="mid">${esc(g.label)}</div><div class="cap">${esc(g.say)}</div></div><div style="text-align:right"><div class="mid ${cls(g.pnl)}" data-n="g${g.way}${g.round}">${usd(g.pnl)}</div><div class="cap${g.state === 'win' ? ' gd' : ''}">${trState(g)}</div></div></div>
-  <div class="race"><i style="width:${g.n / N * 100}%"></i>${(g.way === 'W' ? [] : g.wins).map(w => `<svg viewBox="0 0 22 34" style="left:${w / N * 100}%" aria-hidden="true"><path d="M13 1 3 19h7L8 33 19 14h-7z"/></svg>`).join('')}</div>
-  <div class="flex cap"><span>${g.n}／${N} 注</span><span>${esc(g.hit)} ${g.wins.length} 次${g.wait ? `，等結果 ${g.wait}` : ''}</span></div></div>`;
-const trBoards = (N) => (S.tr.boards || []).map(b => `<div class="sec"><span style="font-size:20px;color:var(--gold,#e7bd59)">${esc(b.name)}</span><span>${esc(b.sub)}</span></div>
-  ${b.rows.map((r, i) => `<div class="px"><div class="flex"><div class="mid">${i + 1}　${esc(r.name)}</div><div class="mid ${r.per == null || Math.abs(r.per) < .01 ? 'mu' : cls(r.per)}">${r.per == null ? '等第一注' : (r.per > 0 ? '+' : '−') + Math.abs(r.per * 100).toFixed(1) + '¢'}</div></div>
-    <div class="gd" style="font-size:14px;margin-top:4px">在 ${esc(r.where)} 玩</div><div style="font-size:14px;line-height:1.55;margin-top:2px">${esc(r.how)}</div>
-    <div class="cap" style="margin-top:4px">${esc(r.what)}<br>${r.n ? `${r.n} 注，${esc(r.src)}` : esc(r.src)}；即時 ${r.live}／${N}${r.wait ? `，等結果 ${r.wait}` : ''}</div></div>`).join('')}`).join('') + '<div class="cap" style="margin:6px 2px">數字是每下 $1 平均賺賠</div>';
+const trWay = (w) => w === '天氣' || w === 'W';
+const trFeed = (n) => (S.tr.bets || []).slice(0, n).map(b => `<div><span class="tag ${trWay(b.way) ? 'cy' : 'warn'}">${trWay(b.way) ? '天氣' : '翻盤'}</span><span class="w">${esc(b.asset)}</span>${b.won == null ? '<span class="gd">等結算</span>' : `<span class="${cls(b.pnl)}">${usd(b.pnl)}</span>`}</div>`).join('');
 function vTr() {
-  const tr = S.tr, ne = nextEnd(), N = tr.need || 90, z = tr.sizes || [];
+  const tr = S.tr, N = tr.need || 110, z = tr.sizes || [], groups = tr.groups || [], W = trG('W'), rows = (tr.boards || []).flatMap(b => b.rows), flips = groups.filter(g => g.way !== 'W');
+  const wx = rows.filter(r => !groups.some(g => g.way === r.id && g.way !== 'W')), wait = wx.reduce((t, r) => t + (r.wait || 0), 0);
+  const ce = (p) => p == null ? '<b class="mu">—</b>' : `<b class="${Math.abs(p) < .0005 ? 'mu' : cls(p)}">${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(p * 100).toFixed(1)}¢</b>`;
+  const now = (r) => r.src === '即時模擬';                    // from 30 settled bets on, TR sends the live figure instead of the historical one
+  const wrow = (r) => `<div class="t3"><span>${esc(String(r.where).replace(/（.*?）/, ''))}<i>${esc(r.name)}</i></span>${now(r) ? ce(null) : r.per == null ? '<b class="mu">剛開始</b>' : ce(r.per)}<span class="mu">${num(r.live)} / ${N}${now(r) ? `<i>每 $1 ${ce(r.per)}</i>` : ''}${r.wait ? `<i>等 ${num(r.wait)} 注</i>` : ''}</span></div>`;
+  const last = Math.max(0, ...(tr.live || []).map(m => m.end)), cur = (tr.live || []).filter(m => m.end === last), ok = cur.filter(m => m.ws).length;
+  const flip = (g) => `<div class="px"><div class="flex" style="align-items:flex-start"><div style="min-width:0"><div class="name">翻盤 ${esc(g.label)}${g.state === 'win' ? ' <span class="tag">過關</span>' : ''}</div><div class="cap">${g.way === 'BK' ? '加密貨幣 5 分鐘盤，最後 20 秒賭冷門翻身' : esc(g.tag + '，' + g.say)}</div></div><div style="text-align:right;white-space:nowrap"><div class="mid ${cls(g.pnl)}">${usd(g.pnl)}</div><div class="cap">${num(g.n)} 注，翻中 ${g.wins.length}</div></div></div>
+    <div class="race"><i${g.wins.length ? '' : ' class="fg"'} style="width:${Math.min(100, g.n / N * 100)}%"></i>${g.wins.map(w => `<svg viewBox="0 0 22 34" style="left:${w / N * 100}%" aria-hidden="true"><path d="M13 1 3 19h7L8 33 19 14h-7z"/></svg>`).join('')}</div>
+    <div class="flex cap"><span>${num(g.n)} / ${N} 注</span><span>下一盤 <b class="gd" data-end="${nextEnd() || ''}">—</b>　盤口 <span class="${ok < cur.length || !cur.length ? 'dn' : ''}">${ok}/${cur.length}</span> 正常</span></div></div>`;
   $('view').innerHTML = `
-  <div class="px tr${tr.up ? '' : ' stale'}"><div class="flex"><div class="name"><b>TR</b>${NTR}<span class="cap">　BKTO-TR 5 分鐘盤</span></div>${tr.up ? (tr.running ? '<span class="tag">運作中</span>' : '<span class="tag red">觀測器停了</span>') : '<span class="tag red">沒有回應</span>'}</div>
-    <div class="flex" style="margin-top:8px"><div><div class="cap">本盤倒數</div><div class="big gd" data-end="${ne || ''}">—</div></div>
-    <div style="text-align:right;font-size:12px;color:var(--mute);line-height:1.5">測試中：${esc([...new Set((tr.groups || []).map(g => g.label))].join('、') || '無')}<br>滿 ${N} 注是賺的才過關<br>模擬，每注 $1</div></div>
-    <div class="bar" style="height:9px;margin-top:8px"><i class="fg" data-endbar="${ne || ''}" data-len="300" style="width:0"></i></div></div>
-  ${tr.boards && tr.boards.length ? trBoards(N) : ''}
-  <div class="sec"><span>成績（各組分開看，不要相加）</span><span>⚡ 翻中</span></div>
-  ${(tr.groups || []).map(g => trCard(g, N)).join('')}
+  <div class="px tr${tr.up ? '' : ' stale'}"><div class="flex"><div class="name"><b>TR</b>${NTR}<span class="cap">　BKTO-TR</span></div>${tr.up ? (tr.running ? '<span class="tag">運作中</span>' : '<span class="tag red">觀測器停了</span>') : '<span class="tag red">沒有回應</span>'}</div>
+    <div class="cap" style="margin-top:6px">每種打法先用假錢下 ${N} 注，每注 $1，有賺才過關</div></div>
+  ${wx.length ? `<div class="px"><div class="flex" style="align-items:flex-start"><div style="min-width:0"><div class="name">天氣盤${W && W.state === 'win' ? ' <span class="tag">過關</span>' : ''}</div><div class="cap">猜各城市當天最高溫，買最被看好的</div></div><div style="text-align:right;white-space:nowrap">${W && W.n ? `<div class="mid ${cls(W.pnl)}">${usd(W.pnl)}</div><div class="cap">Polymarket ${num(W.n)} 注</div>` : `<div class="mid gd">${num(wait)} 注</div><div class="cap">等結算</div>`}</div></div>
+    <div class="th"><span>平台</span><span>過去每 $1</span><span>現在</span></div>${wx.map(wrow).join('')}</div>` : ''}
+  ${flips.map(flip).join('')}
   ${z.length && z[0].n ? `<div class="sec"><span>天氣如果下大一點</span><span>同樣 ${z[0].n} 注</span></div>
   <div class="tiles" style="grid-template-columns:repeat(3,1fr)">${z.map(x => `<div class="tile"><div class="cap">每注 $${x.size}</div><div class="${cls(x.pnl)}" style="font-size:16px">${usd(x.pnl, 0)}</div><div class="cap">去掉最賺天<br>${usd(x.rest, 0)}</div></div>`).join('')}</div>` : ''}
-  <div class="sec"><span>最近下注</span><span></span></div><div class="px feed">${trBets(8) || '<div><span class="w mu">還沒有下注</span></div>'}</div>
-  <div class="sec"><span>現在盤口</span><span>左綠 漲 ／ 右紅 跌</span></div>
-  <div class="px">${(tr.live || []).map(m => `<div class="mk"><span class="a">${esc(m.asset)}</span><div><div class="split"><i class="fu" style="width:${Math.round(m.up * 100)}%"></i><i class="fd" style="flex:1"></i></div>
-    <div class="cap" style="margin-top:3px">${m.ws ? (m.lock ? '已鎖盤' : '未鎖盤') : '<span class="dn">盤口連線中斷</span>'}</div></div><span class="p up">${cent(m.up)}</span><span class="p dn">${cent(m.dn)}</span></div>`).join('') || '<div class="cap">目前沒有抓到盤口</div>'}</div>`;
+  <div class="sec"><span>最近下注</span><span></span></div><div class="px feed">${trFeed(8) || '<div><span class="w mu">還沒有下注</span></div>'}</div>
+  <div class="note">全部是假錢，不下真單。「過去」是拿舊資料回算的，不是現在賺到的錢，有些價格還是估的。</div>`;
 }
 
 function vSp() {
