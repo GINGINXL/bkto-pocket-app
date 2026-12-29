@@ -71,7 +71,7 @@
         b(k) { rays(k, '#ffd24a', 18, k.t * .6, .34); map(k, HEN, k.X - 84, k.Y - 150 - Math.abs(Math.sin(k.t * 6)) * 14, 14, {w: '#fffdf2', r: '#e0353f', o: '#ff9a3d', k: '#10171a'}); },
         f(k) { for (let i = 0; i < 26; i++) { const u = (k.t * .6 + rn(i)) % 1, x = rn(i + 6) * k.W + Math.sin(k.t * 4 + i) * 10, y = u * (k.H + 20) - 10; k.R(x, y, 9, 3, '#fffdf2'); k.R(x + 3, y - 2, 6, 2, '#dfe6e6'); } const j = Math.abs(Math.sin(k.t * 6)); if (j < .3) ring(k, k.X, k.Y + 62, 30 + (.3 - j) * 90, '#fff6c8', 3); },
         p: (k) => [Math.round(Math.sin(k.t * 3) * 14), -Math.round(Math.abs(Math.sin(k.t * 6)) * 30), Math.sin(k.t * 3) < 0 ? 1 : 0]},
-      {n: '睡夢狙擊', s: '收盤了，夢裡繼續開槍', w: '台股收盤時',
+      {n: '睡夢狙擊', s: '收盤了，夢裡繼續開槍', w: '獵人沒回應時',
         b(k) { disc(k, k.X, k.Y - 40, 92 * out(k.q * 3), '#fff1c2'); disc(k, k.X + 34, k.Y - 58, 74 * out(k.q * 3), '#1c3f46'); for (let i = 0; i < 40; i++) k.R(rn(i) * k.W, rn(i + 60) * k.H * .7, 2, 2, Math.sin(k.t * 3 + i) > 0 ? '#ffffff' : '#7fa3b0'); },
         f(k) { for (let i = 0; i < 9; i++) { const u = (k.t * .7 + i / 9) % 1, x = k.X + 14 + Math.sin(i * 2 + u * 5) * 50, y = k.Y - 40 - u * 190; zed(k, x, y, 1.5 + u * 6, i % 2 ? '#3fe0c5' : '#ffffff'); } for (let i = 0; i < 5; i++) { const u = (k.t * 1.7 + i / 5) % 1; k.R(k.X + 20 + u * 150, k.Y - 6 + i * 9, 26, 5, '#ff9a3d'); k.R(k.X + 40 + u * 150, k.Y - 6 + i * 9, 8, 5, '#fff6c8'); } },
         p: (k) => [0, Math.round(Math.sin(k.t * 2.4) * 5) + 5, 0]}],
