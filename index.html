@@ -360,19 +360,18 @@ const hp = (lab, a, b) => `<div class="hp"><span class="mu">${lab}</span><div cl
 const runTag = (o, okText) => o.up ? `<span class="tag">${okText}</span>` : `<span class="tag red">沒有回應</span>`;
 const nextEnd = () => { const l = (S.tr.live || []).map(m => m.end); return l.length ? Math.min(...l) : null; };
 const srcOk = () => { const v = Object.values(S.tm.status || {}); return [v.filter(x => x === '正常').length, v.length]; };
-const twd = (x) => x == null ? '—' : (x < 0 ? '-' : x > 0 ? '+' : '') + 'NT$' + Math.abs(Math.round(x)).toLocaleString('en-US');
 const spNet = () => { const v = (S.sp.stats || {}).net; return v == null ? null : v; };
 const usu = (x, d = 2) => x == null ? '—' : (x < 0 ? '-' : x > 0 ? '+' : '') + Math.abs(x).toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d}) + ' U';
 const spTag = (sp) => !sp.up ? '<span class="tag red">沒有回應</span>' : '<span class="tag">模擬中</span>';
 const FEED = {
   tm: () => tmFeed(4),
-  tr: () => trBets(4),
   sp: () => (S.sp.attempts || []).slice(0, 4).map(a => `<div><span class="mu">${a.t ? md(a.t) : ''}</span><span class="w">${esc(a.name)}　${esc(a.result)}</span><span class="${cls(a.pnl)}">${a.pnl ? usu(a.pnl) : ''}</span></div>`).join('')};
 
 const okLine = () => S.alerts.length ? `<span class="led ${S.alerts.some(a => a.level === 'red') ? 'bad' : 'warn'}"></span>警報 ${S.alerts.length} 則` : '<span class="led"></span>全部正常';
-const stOf = (L) => L ? (L.status || {label: L.mode || '—', level: 'grey', why: ''}) : {label: '沒在跑', level: 'red', why: '讀不到時神（程式停了或卡住）'};
+const stOf = (L) => L ? (L.status || {label: L.mode || '—', level: 'grey', why: ''}) : {label: '讀不到', level: 'red', why: '時神沒有回應，還沒讀到過實盤資料'};
+const oldAt = (o) => o.age == null ? '沒有回應' : `沒有回應，數字停在 ${hm(S.now - o.age)}`;
 const homeRow = (k, o, title, sub, val, vc, lab, dur) => `<button type="button" class="row${o.up ? '' : ' stale'}" data-who="${k}" data-go="detail"><span class="av" data-av="${k}"></span>
-  <span class="g"><div class="ti"><span class="led ${ledOf(k)}"></span>${title}</div><div class="cap">${o.up ? sub : '沒有回應'}</div></span><span class="va ${vc}"><span data-n="${k}${dur || ''}">${val}</span><div class="cap">${lab}</div></span>${GO}</button>`;
+  <span class="g"><div class="ti"><span class="led ${ledOf(k)}"></span>${title}</div><div class="cap">${o.up ? sub : oldAt(o)}</div></span><span class="va ${vc}"><span data-n="${k}${dur || ''}">${val}</span><div class="cap">${lab}</div></span>${GO}</button>`;
 function vHome() {
   const v = $('view'), tm = S.tm, tr = S.tr, sp = S.sp, L = (S.mine || {}).live46, st = stOf(L), net = spNet(), P = pano();
   if (!$('hb')) { v.innerHTML = '<div id="hp"></div><div id="hb"></div>'; $('hp').append(P); }
@@ -385,12 +384,12 @@ function vHome() {
   <div class="sec"><span>模擬程式</span><button type="button" class="link" data-go="alert" style="color:var(--mute)">${okLine()}</button></div>
   <div class="px list">
     ${homeRow('tm', tm, NTM, `${num(tm.n_ok)} 個標的，${num(tm.n_ok - tm.n_win)} 個虧錢`, num(tm.n_win) + ' 個', tm.n_win ? 'up' : 'mu', '標的賺錢')}
-    ${homeRow('tr', tr, NTR, `已結算 ${num(trSum('n'))} 注，等結算 ${num(trSum('wait'))} 注`, usd(trSum('pnl')), cls(trSum('pnl')), '累計損益')}
-    ${homeRow('sp', sp, NSP, `持倉 ${num((sp.stats || {}).npos)} 組，鎖利預計 ${usu((sp.stats || {}).locked, 0)}`, usu(net), cls(net), '現在全平')}
+    ${homeRow('tr', tr, NTR, `已結算 ${num(trSum('n'))} 注，等結算 ${num(trSum('wait'))} 注`, usd(trSum('pnl')), cls(trSum('pnl')), '在跑打法損益')}
+    ${homeRow('sp', sp, NSP, `持倉 ${num((sp.stats || {}).npos)} 組，鎖利預計 ${usu((sp.stats || {}).locked, 0)}`, usu(net), cls(net), '累計損益')}
     ${homeRow('cl', S.cl, NCL, `${num((S.cl.win || []).length + (S.cl.trial || []).length + (S.cl.wait || []).length)} 組在跑，${num((S.cl.wait || []).length)} 組等結算`, num((S.cl.win || []).length) + ' 組', (S.cl.win || []).length ? 'up' : 'mu', '贏錢中')}
   </div>
   <div class="sec"><span>時神最新成交</span><button type="button" class="link" data-who="tm" data-go="detail">看明細</button></div><div class="px feed">${FEED.tm() || '<div><span class="w mu">還沒有動態</span></div>'}</div>
-  <div class="note">四個程式都只是模擬，不下真單；只有 46金是真錢帳戶。逆轉攤主是嚴格版，每注 $1。</div>`;
+  <div class="note">四個程式都只是模擬，不下真單；只有 46金是真錢帳戶。逆轉攤主只算還在跑的打法，已出局的不算。</div>`;
   v.querySelectorAll('[data-av]').forEach(e => e.append(head(e.dataset.av))); flash();
 }
 
@@ -417,7 +416,6 @@ function vTm() {
 }
 
 const trG = (way) => (S.tr.groups || []).find(g => g.way === way);
-const trBets = (n) => (S.tr.bets || []).slice(0, n).map(b => `<div><span class="mu">${md(b.end)}</span><span class="w">${esc(b.way)}　${esc(b.asset)}　${b.won == null ? '<span class="mu">等結果</span>' : b.won ? '<b class="up">中了</b>' : '沒中'}</span><span class="${b.pnl == null ? 'mu' : cls(b.pnl)}">${b.pnl == null ? '—' : usd(b.pnl)}</span></div>`).join('');
 const trWay = (w) => w === '天氣' || w === 'W';
 const trFeed = (n) => (S.tr.bets || []).slice(0, n).map(b => `<div><span class="tag ${trWay(b.way) ? 'cy' : 'warn'}">${trWay(b.way) ? '天氣' : '翻盤'}</span><span class="w">${esc(b.asset)}</span>${b.won == null ? '<span class="gd">等結算</span>' : `<span class="${cls(b.pnl)}">${usd(b.pnl)}</span>`}</div>`).join('');
 function vTr() {
@@ -450,9 +448,10 @@ function vSp() {                                             // OKX / Hyperliqui
   <div class="px sp${sp.up ? '' : ' stale'}"><div class="flex"><div class="name"><b>SP</b>${NSP}<span class="cap">　BKTO-SP</span></div>${spTag(sp)}</div>
     <div class="cap" style="margin-top:6px;line-height:1.5">OKX／Hyperliquid 價差套利，24 小時 · 最後更新 ${sp.last_scan ? hm(sp.last_scan) : '—'}<br>兩邊比價 ${num(w.n)} 組${w.net == null ? '' : w.net > 0 ? `，最好的 ${esc(w.name)} 扣完成本剩 ${w.net.toFixed(2)}%` : `，最接近的 ${esc(w.name)} 還差 ${(-w.net).toFixed(2)}%`}</div></div>
   <div class="tiles" style="grid-template-columns:repeat(3,1fr)">
-    ${tile('現在全平', usu(net), cls(net))}${tile('鎖利到期預計', usu(st.locked, 0), cls(st.locked))}${tile('已收租', usu(st.fund), cls(st.fund))}
-    ${tile('持倉', num(st.npos) + '<span class="cap"> 組</span>', '')}${tile('平倉 / 贏', num(st.trades) + '<span class="cap"> / ' + num(st.wins) + '</span>', '')}${tile('單邊成交', num(st.legfails) + '<span class="cap"> 次</span>', st.legfails ? 'dn' : '')}</div>
-  <div class="sec"><span>玩法（分開記帳）</span><span>現在全平</span></div>
+    ${tile('累計損益', usu(net), cls(net))}${tile('抱著的全平', usu(st.hold), cls(st.hold))}${tile('已平倉', usu(st.real), cls(st.real))}
+    ${tile('鎖利到期預計', usu(st.locked, 0), cls(st.locked))}${tile('已收租', usu(st.fund), cls(st.fund))}${tile('持倉', num(st.npos) + '<span class="cap"> 組</span>', '')}
+    ${tile('平倉 / 贏', num(st.trades) + '<span class="cap"> / ' + num(st.wins) + '</span>', '')}${tile('單邊成交', num(st.legfails) + '<span class="cap"> 次</span>', st.legfails ? 'dn' : '')}${tile('收租估價時間', st.rent_t ? hm(st.rent_t) : '—', '')}</div>
+  <div class="sec"><span>玩法（分開記帳）</span><span>累計損益</span></div>
   <div class="px">${(sp.per || []).map((p, i) => row(i + 1, `${esc(p.name)}　<span class="${ST[p.st][0]}">${ST[p.st][1]}</span>`, `持倉 ${num(p.open)} · 平倉 ${num(p.closed)}`, '', usu(p.total), cls(p.total))).join('')}</div>
   <div class="sec"><span>過關進度</span><span>全過才談真錢</span></div>
   <div class="px">${(sp.exams || []).map((e, i) => row(i + 1, esc(e.name), e.need ? '還差：' + esc(e.need) : '全部達標', '', `${num(e.passed)}/${num(e.total)}`, e.passed === e.total ? 'up' : 'mu')).join('')}</div>
@@ -460,14 +459,14 @@ function vSp() {                                             // OKX / Hyperliqui
   <div class="px">${(sp.positions || []).map((p, i) => row(i + 1, `${esc(p.name)}　<span class="cap">${esc(p.strat)}</span>`, `預計 ${usu(p.pred, 1)}（${p.pct > 0 ? '+' : ''}${Number(p.pct || 0).toFixed(2)}%）`, `還剩 ${num(p.days)} 天${p.strat === '收租' ? '檢查' : '到期'}`, p.mark == null ? '計算中' : usu(p.mark), cls(p.mark))).join('') || '<div class="cap">目前空手</div>'}</div>
   <div class="sec"><span>最近動作</span><span></span></div>
   <div class="px feed">${(sp.attempts || []).map(a => `<div><span class="mu">${a.t ? md(a.t) : ''}</span><span class="w">${esc(a.name)}　${esc(a.result)}</span><span class="${cls(a.pnl)}">${a.pnl ? usu(a.pnl) : ''}</span></div>`).join('') || '<div><span class="w mu">還沒有紀錄</span></div>'}</div>
-  <div class="note">全部是模擬，單位 USDT。「現在全平」是馬上全部出場、扣完手續費的損益；鎖利要抱到期才拿得到預計獲利，收租的費率會變，不保證賺。</div>`;
+  <div class="note">全部是模擬，單位 USDT。累計損益＝抱著的部位現在全平＋已平倉的輸贏，都扣完手續費。收租的估價約 10 分鐘更新一次，其他約 10 秒。鎖利要抱到期才拿得到預計獲利，收租的費率會變，不保證賺。</div>`;
 }
 
-const KIND = {'套利': ['跨平台套利', '同一題在兩個平台各買一邊'], '領獎金': ['領獎金', '掛單等平台發獎金'], '氣溫': ['氣溫盤', '傍晚前買幾乎確定的溫度，抱到結算'], '錢包': ['錢包分身', '照抄高手錢包的掛單方式']};
+const KIND = {'套利': ['跨平台套利', '同一題在兩個平台各買一邊'], '領獎金': ['領獎金', '掛單等平台發獎金'], '氣溫': ['氣溫盤', '傍晚前買幾乎確定的溫度，抱到結算'], '幣價': ['幣價門檻', '買 80～99.5¢ 又比合理價便宜的題目，抱到結算'], '錢包': ['錢包分身', '照抄高手錢包的掛單方式']};
 function vCl() {
   const c = S.cl, win = c.win || [], trial = c.trial || [], wait = c.wait || [], run = win.concat(trial), all = run.concat(wait), sum = (a) => a.reduce((t, r) => t + r.net, 0);
   const box = (n, k, lab) => `<div><b class="${n ? k : 'mu'}">${num(n)}</b><span>${lab}</span></div>`;
-  const line = (r, w) => `<div class="kv3"><span>${esc(String(r.name).replace(/^(領獎金|氣溫盤)・/, ''))}${r.tag ? ` <span class="tag warn">${esc(r.tag)}</span>` : ''}</span><b class="${w ? 'mu' : cls(r.net)}">${w ? (r.open ? '押 $' + num(Math.round(r.locked)) : '還沒買到') : usd(r.net)}</b></div>`;
+  const line = (r, w) => `<div class="kv3"><span>${esc(String(r.name).replace(/^(領獎金|氣溫盤|幣價門檻)・/, ''))}${r.tag ? ` <span class="tag warn">${esc(r.tag)}</span>` : ''}</span><b class="${w ? 'mu' : cls(r.net)}">${w ? (r.open ? '押 $' + num(Math.round(r.locked)) : '還沒買到') : usd(r.net)}</b></div>`;
   const card = (k) => {
     const a = run.filter(r => r.kind === k), w = wait.filter(r => r.kind === k), [t, how] = KIND[k] || [k, ''], won = a.filter(r => r.net > 0).length, base = k === '領獎金' && a.length && a.every(r => r.base === a[0].base) ? `，每組本金 $${num(a[0].base)}` : '';
     const [big, lab, cc] = !a.length ? ['等結算', `${w.length} 組`, 'gd'] : k === '套利' ? [usd(sum(a)), `${a.length} 組合計`, cls(sum(a))] : [`${won} / ${a.length}`, '組有賺', ''];
@@ -551,7 +550,7 @@ function vSys() {
   <div class="seg"><button type="button" data-au="1" aria-pressed="${AUTO}"${AUTO ? ' class="on"' : ''}>開啟</button><button type="button" data-au="0" aria-pressed="${!AUTO}"${AUTO ? '' : ' class="on"'}>關閉</button></div>
   <div class="note">有真實事件才會放，模擬程式最多一分鐘一次。招式只是演出，不會影響下單或數字。</div>
   <div class="sec"><span>資料來源</span><span>多久讀一次</span></div>${box([['tm', '5 秒'], ['tr', '2 秒'], ['sp', '10 秒'], ['cl', '15 秒']].map(([k, t]) => r(`<span class="led ${S[k].up ? '' : 'bad'}"></span>${CAST[k].name}`, age(S[k]), t)).join('') + r(`<span class="led ${L && L.ok ? '' : 'bad'}"></span>46金`, L && L.last_ok ? '最後同步 ' + esc(String(L.last_ok).slice(11, 16)) : '還沒讀到', '5 秒'))}
-  <div class="sec"><span>警報規則</span></div>${box(r('程式沒有回應', '時神、攤主 20 秒；獵人 40 秒；影分身 60 秒', '紅燈', 'dn') + r('報價來源異常、觀測器停了', '來源要持續 20 秒才算', '紅燈', 'dn') + r('46金斷線或停機', '真錢帳戶', '紅燈', 'dn') + r('獵人報價沒更新', '超過 10 分鐘', '紅燈', 'dn') + r('時神沒有新成交', '兩台一起算，超過 30 分鐘', '黃燈', 'gd') + r('東京主機斷線', '超過 3 分鐘', '黃燈', 'gd') + r('影分身有程式沒更新', '套利、領獎金、氣溫盤，超過 5 分鐘', '紅燈', 'dn') + r('盤口斷線、獵人抓不到報價', '盤口持續 20 秒、獵人持續 2 分鐘才算', '黃燈', 'gd'))}
+  <div class="sec"><span>警報規則</span></div>${box(r('程式沒有回應', '時神、攤主 20 秒；獵人 40 秒；影分身 60 秒', '紅燈', 'dn') + r('報價來源異常、觀測器停了', '來源要持續 20 秒才算', '紅燈', 'dn') + r('46金斷線或停機', '真錢帳戶', '紅燈', 'dn') + r('獵人報價沒更新', '超過 10 分鐘', '紅燈', 'dn') + r('時神沒有新成交', '兩台一起算，超過 30 分鐘', '黃燈', 'gd') + r('東京主機斷線', '超過 3 分鐘', '黃燈', 'gd') + r('影分身有程式沒更新', '任何一種玩法超過 5 分鐘', '紅燈', 'dn') + r('盤口斷線、獵人抓不到報價', '盤口持續 20 秒、獵人持續 2 分鐘才算', '黃燈', 'gd'))}
   <div class="sec"><span>安全</span></div>${box(r('操作權限', '不能下單，也不能改設定', '只能看') + r('配對', '換手機要重新掃 QR Code', '已配對') + r('推播通知', '警報只顯示在 App 裡', '沒有'))}`;
   $('now').onclick = async () => {
     const t = lastOk, show = (m) => { nowMsg = m; if (tab === 'sys' && S) render(); };
