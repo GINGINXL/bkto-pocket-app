@@ -383,7 +383,7 @@ function vHome() {
     <div class="cap" style="margin-top:5px">${L ? `起始 ${U(L.start)}，${num(L.trades)} 筆真錢成交` : esc(st.why)}</div></button>
   <div class="sec"><span>模擬程式</span><button type="button" class="link" data-go="alert" style="color:var(--mute)">${okLine()}</button></div>
   <div class="px list">
-    ${homeRow('tm', tm, NTM, `${num(tm.n_ok)} 個標的，${num(tm.n_ok - tm.n_win)} 個虧錢`, num(tm.n_win) + ' 個', tm.n_win ? 'up' : 'mu', '標的賺錢')}
+    ${homeRow('tm', tm, NTM, `${num(tm.n_ok)} 個標的，${num(tm.n_lose)} 個虧錢`, num(tm.n_win) + ' 個', tm.n_win ? 'up' : 'mu', '標的賺錢')}
     ${homeRow('tr', tr, NTR, `已結算 ${num(trSum('n'))} 注，等結算 ${num(trSum('wait'))} 注`, usd(trSum('pnl')), cls(trSum('pnl')), '在跑打法損益')}
     ${homeRow('sp', sp, NSP, `持倉 ${num((sp.stats || {}).npos)} 組，鎖利預計 ${usu((sp.stats || {}).locked, 0)}`, usu(net), cls(net), '累計損益')}
     ${homeRow('cl', S.cl, NCL, `${num((S.cl.win || []).length + (S.cl.trial || []).length + (S.cl.wait || []).length)} 組在跑，${num((S.cl.wait || []).length)} 組等結算`, num((S.cl.win || []).length) + ' 組', (S.cl.win || []).length ? 'up' : 'mu', '贏錢中')}
@@ -402,17 +402,17 @@ function vTm() {
   const line = (a, b, v) => `<div class="kv3"><span>${a}<i>${b}</i></span><b class="${cls(v)}">${ce(v)}</b></div>`;
   const headr = (t, how, avg) => `<div class="flex" style="align-items:flex-start"><div style="min-width:0"><div class="name">${t}</div><div class="cap">${how}</div></div><div style="text-align:right;white-space:nowrap"><div class="mid ${cls(avg)}">${ce(avg)}</div><div class="cap">平均每筆</div></div></div>`;
   const card = (c) => `<div class="px${c.key === 'tokyo' && !tkOk ? ' stale' : ''}">${headr(esc(c.name) + (c.key === 'tokyo' && !tkOk ? ' <span class="tag red">斷線</span>' : ''), esc(c.how), c.avg)}
-    <div class="flex cap" style="margin:8px 0 6px"><span>${num(c.won)} / ${num(c.coins)} 個標的賺錢</span><span>${num(c.n)} 筆</span></div>
-    ${c.top.map(r => line(esc(r.c) + (r.n < 20 ? ' <span class="tag grey">筆數少</span>' : ''), `${num(r.n)} 筆，勝率 ${num(r.win)}%`, r.avg)).join('') || '<div class="cap" style="padding:6px 0">還沒有賺錢又滿 10 筆的標的</div>'}
-    ${c.bad ? line(`<span class="mu">最差 ${esc(c.bad.c)}</span>`, `${num(c.bad.n)} 筆，全部設定平均`, c.bad.avg) : ''}</div>`;
+    <div class="flex cap" style="margin:8px 0 6px"><span>${num(c.won)} / ${num(c.coins)} 個標的賺錢</span><span>${num(c.n)} 次</span></div>
+    ${c.top.map(r => line(esc(r.c) + (r.n < 20 ? ' <span class="tag grey">次數少</span>' : ''), `${num(r.n)} 次，勝率 ${num(r.win)}%`, r.avg)).join('') || '<div class="cap" style="padding:6px 0">目前沒有賺錢的標的</div>'}
+    ${c.bad ? line(`<span class="mu">最差 ${esc(c.bad.c)}</span>`, `${num(c.bad.n)} 次`, c.bad.avg) : ''}</div>`;
   $('view').innerHTML = `
   <div class="px tm${tm.up ? '' : ' stale'}"><div class="flex"><div class="name"><b>TM</b>${NTM}<span class="cap">　BKTO-TM</span></div>${runTag(tm, '運作中')}</div>
-    <div class="tri" style="grid-template-columns:repeat(3,1fr)">${box(tm.n_win, 'up', '標的賺錢')}${box(tm.n_ok - tm.n_win, 'dn', '標的虧錢')}${box(tm.n_strat, '', '組在測')}</div>
+    <div class="tri" style="grid-template-columns:repeat(3,1fr)">${box(tm.n_win, 'up', '標的賺錢')}${box(tm.n_lose, 'dn', '標的虧錢')}${box(tm.n_strat, '', '組在測')}</div>
     <div class="cap" style="margin-top:12px"><span class="led${so < sn || !sn ? ' bad' : ''}"></span>報價 ${so}/${sn} 正常　<span class="led${tkOk ? '' : ' bad'}"></span>東京主機${tkOk ? '已連線' : '斷線'}${down.length ? `<div class="dn" style="margin-top:4px">${down.map(esc).join('、')} 異常</div>` : ''}</div></div>
   ${(tm.cards || []).filter(c => c.n || c.key === 'tokyo').map(card).join('')}
   ${lk && lk.n ? `<div class="px">${headr('兩邊對鎖', '同時買一邊、賣另一邊，賺價差收斂', lk.avg)}<div class="flex cap" style="margin-top:8px"><span>${lk.won == null ? `${num(lk.n)} 筆` : `賺 ${num(lk.won)} / ${num(lk.n)} 筆`}${lk.open ? `，還有 ${num(lk.open)} 筆沒平倉` : ''}</span><span>合計 ${usd(lk.net)}</span></div>${lk.at && nowS() - lk.at > 300 ? '<div class="cap dn" style="margin-top:6px">超過 5 分鐘沒更新</div>' : ''}</div>` : ''}
   <div class="sec"><span>最新成交</span><span></span></div><div class="px feed">${tmFeed(6) || '<div><span class="w mu">還沒有成交</span></div>'}</div>
-  <div class="note">全部是假錢，每筆 $${num(tm.notional || 200)}。同一個標的有好幾組設定，只拿一組當代表；挑的是最好的那組，數字會偏樂觀。真錢帳戶在礦脈的 46金。</div>`;
+  <div class="note">全部是假錢，每筆 $${num(tm.notional || 200)}。好幾組設定吃到同一次跳動只算一次，跟時神首頁同一份榜${tm.wn_at ? `（${hm(tm.wn_at)} 算的，約 10 分鐘更新）` : ''}。真錢帳戶在礦脈的 46金。</div>`;
 }
 
 const trG = (way) => (S.tr.groups || []).find(g => g.way === way);
