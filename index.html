@@ -165,7 +165,7 @@ let mineOpen = '';
 let who = 'tm'; try { who = localStorage.getItem('bkp_who') || 'tm'; } catch (e) {}
 (function () {                                             // #sp = that character's detail, #home-sp = home on that character, #alert
   const h = location.hash.slice(1), m = h.match(/^(home-)?(tm|tr|sp|cl)$/);
-  if (m) { who = m[2]; tab = m[1] ? 'home' : 'detail'; } else if (h === 'alert' || h === 'mine' || h === 'sys') tab = h; else if (h === 'mine-46' || h === 'mine-25') { tab = 'mine'; mineOpen = h.slice(5); }
+  if (m) { who = m[2]; tab = m[1] ? 'home' : 'detail'; } else if (h === 'alert' || h === 'mine' || h === 'sys') tab = h; else if (h === 'mine-46' || h === 'mine-25' || h === 'mine-6') { tab = 'mine'; mineOpen = h.slice(5); }
 })();
 if (!['tm', 'tr', 'sp', 'cl'].includes(who)) who = 'tm';
 (function () {
@@ -297,8 +297,8 @@ function panoFrame(g, R, n) {
   glints(R, 316, 56, n); coin(R, 'm46', 351, 96, n);
 }
 function mineFrame(g, R, n) {
-  sky(R, n, 195); const bad = S && stOf((S.mine || {}).live46).level === 'red', [dx, fl, dy] = ANIM && !bad ? stroll(n, 0) : [0, 0, 0];
-  actor(g, 't1', 34 + Math.round(dx), 38 + dy, fl); if (!bad) glints(R, 66, 8, n); coin(R, 'm46', 101, 48, n);
+  sky(R, n, 195); const six = mineOpen === '6', bad = S && stOf((S.mine || {})['live' + (mineOpen || '46')]).level === 'red', [dx, fl, dy] = ANIM && !bad ? stroll(n, 0) : [0, 0, 0];
+  actor(g, six ? 'r1' : 't1', 34 + Math.round(dx), 38 + dy, fl); if (!bad) glints(R, 66, 8, n); if (!six) coin(R, 'm46', 101, 48, n);   // the owner of the open mine stands outside
 }
 setInterval(() => { if (!ANIM || document.hidden) return; FR.n++; SCENES.forEach(o => { if (o.c.isConnected) drawScene(o); }); }, 140);
 function news() {                                           // compare with the last reading; the first reading never fires
@@ -389,7 +389,7 @@ function vHome() {
     ${homeRow('cl', S.cl, NCL, `${num((S.cl.win || []).length + (S.cl.trial || []).length + (S.cl.wait || []).length)} 組在跑，${num((S.cl.wait || []).length)} 組等結算`, num((S.cl.win || []).length) + ' 組', (S.cl.win || []).length ? 'up' : 'mu', '贏錢中')}
   </div>
   <div class="sec"><span>時神最新成交</span><button type="button" class="link" data-who="tm" data-go="detail">看明細</button></div><div class="px feed">${FEED.tm() || '<div><span class="w mu">還沒有動態</span></div>'}</div>
-  <div class="note">四個程式都只是模擬，不下真單；真錢帳戶只有礦脈裡的 46金和 25鑽。逆轉攤主只算還在跑的打法，已出局的不算。</div>`;
+  <div class="note">四個程式都只是模擬，不下真單；真錢帳戶只有礦脈裡的 46金、25鑽和 6鎊。逆轉攤主只算還在跑的打法，已出局的不算。</div>`;
   v.querySelectorAll('[data-av]').forEach(e => e.append(head(e.dataset.av))); flash();
 }
 
@@ -494,19 +494,24 @@ function simLast(L) {
   <div class="note" style="margin-top:4px">灰色「模擬盤」是同策略在模擬盤的最後一筆（金額按每筆 ${num((a[0] || {}).size || 50)}U 換算），不是真錢，不算進盈虧。</div>`;
 }
 const stTag = (st) => `<span class="tag ${({red: 'red', gold: 'gold', grey: 'grey'})[st.level] || ''}">${esc(st.label)}</span>`;
-const MINES = [['46', '46金', '時神，Hyperliquid'], ['25', '25鑽', '時神，OKX 子帳戶']];   // every real account: id, name, where
+const MINES = [['46', '46金', '時神，Hyperliquid'], ['25', '25鑽', '時神，OKX 子帳戶'], ['6', '6鎊', '逆轉攤主，Polymarket']];   // every real account: id, name, where
+const usd6 = (x) => x == null ? "—" : (x < 0 ? '−' : '') + '$' + Math.abs(x).toFixed(2), money = (id) => id === '6' ? usd6 : U;
+function bets6(L) {                                             // every real bet of 6鎊, newest first
+  const b = (L && L.bets || []).filter(x => x.shares);
+  return `<div class="sec"><span>每一注（真錢）</span><span>${b.length ? `中 ${num(L.wins)} / ${num(b.length)} 注` : ''}</span></div><div class="px feed">${b.slice(0, 20).map(x => `<div><span class="mu">${md(x.t)}</span><span class="w">${esc(x.coin)} 押${/^up$/i.test(x.side) ? '漲' : '跌'}　${usd6(x.spent)}</span><span class="${x.won == null ? 'mu' : cls(x.pnl)}" style="font-size:15px">${x.won == null ? '等開獎' : (x.pnl > 0 ? '+' : '') + usd6(x.pnl)}</span></div>`).join('') || '<div><span class="w mu">還沒有成交，訊號來了才會下注</span></div>'}</div>`;
+}
 function vMine() {
   const M = MINES.find(x => x[0] === mineOpen), m = S.mine || {entries: []}, L = m['live' + (M ? M[0] : '46')], v = $('view'), mine46 = M && M[0] === '46' ? (m.entries || []).filter(e => !e.auto && e.cat === 'tm') : [];   // records live inside their mine, never on the list page
   const st = stOf(L), bad = st.level === 'red', A = mineArt();
   if (!M) {
     v.innerHTML = `<div id="msc"></div><div class="sec"><span>我的礦（真錢）</span><span>共 ${MINES.length} 座</span></div>
     ${MINES.map(([id, nm, at]) => { const L = m['live' + id], st = stOf(L), bad = st.level === 'red'; return `<button type="button" class="px card" data-mine="${id}"><div class="flex"><span class="name" style="font-size:21px">${nm}</span>${stTag(st)}</div><div class="cap">${at}</div>
-      <div class="flex" style="margin-top:14px;align-items:flex-end"><div><div class="cap">帳戶剩餘${bad && L ? '（最後讀到的）' : ''}</div><div class="big${bad ? ' mu' : ''}">${L ? U(L.equity) : '—'}</div></div><span class="flex gd" style="font-size:14px;padding-bottom:7px">進去看 ${GO}</span></div></button>
+      <div class="flex" style="margin-top:14px;align-items:flex-end"><div><div class="cap">帳戶剩餘${bad && L ? '（最後讀到的）' : ''}</div><div class="big${bad ? ' mu' : ''}">${L ? money(id)(L.equity) : '—'}</div></div><span class="flex gd" style="font-size:14px;padding-bottom:7px">進去看 ${GO}</span></div></button>
     ${bad ? `<div class="px" style="font-size:13px"><span class="led bad"></span>${esc(st.why || st.label)}</div>` : ''}`; }).join('')}
     <div class="note">這裡是真錢帳戶，數字自動同步。App 只能看，不能操作。</div>`;
     $('msc').append(A); return;
   }
-  const pos = L && L.position, pnlc = L ? cls(L.pnl) : 'mu';
+  const U = money(M[0]), six = M[0] === '6', pos = L && L.position, pnlc = L ? cls(L.pnl) : 'mu';
   const posTxt = !L ? '讀不到' : !pos ? '目前空手' : typeof pos === 'object' ? Object.entries(pos).filter(([, x]) => x != null && typeof x !== 'object').slice(0, 5).map(([k, x]) => esc(k) + ' ' + esc(x)).join('　') : esc(pos);
   v.innerHTML = `<div class="sec" style="margin-bottom:6px"><button type="button" class="back" data-mine="">${GO}回礦脈</button><span style="font-size:15px;color:var(--ink)">${M[1]}　${stTag(st)}</span></div>
   <div id="msc"></div>
@@ -515,12 +520,12 @@ function vMine() {
     <div style="text-align:right"><div class="cap">目前盈虧</div><div class="mid ${pnlc}">${L ? (L.pnl > 0 ? '+' : '') + U(L.pnl) : '—'}</div><div class="cap">${L ? num(L.trades) + ' 筆成交' : ''}</div></div></div>
     <div class="cap" style="margin-top:10px">帳戶走勢${!L ? '（讀不到）' : (L.curve || []).length > 1 ? '' : '（餘額還沒變動過，所以是平的）'}</div><div id="mspk" style="margin-top:4px"></div>
     <div class="kv"><div><span>起始資金</span>${L ? U(L.start) : '—'}</div><div><span>今日成交</span>${L ? num(L.day_trades) + ' 筆' : '—'}</div>
-    <div><span>幣種</span>${L ? esc(L.coin || '—') : '—'}</div><div><span>最後同步</span>${L && L.last_ok ? esc(String(L.last_ok).slice(11, 16)) : '—'}</div>${L && L.max_attempts ? `<div><span>真單送出</span>${num(L.attempts || 0)} / ${num(L.max_attempts)} 次</div><div><span>空跑（假錢）</span>${num(L.trades_dry || 0)} 筆 ${(L.pnl_dry > 0 ? '+' : '') + Number(L.pnl_dry || 0).toFixed(2)} U</div>` : ''}</div></div>
+    <div><span>幣種</span>${L ? (six && L.coin ? L.coin.split('、').length + ' 種' : esc(L.coin || '—')) : '—'}</div><div><span>最後同步</span>${L && L.last_ok ? esc(String(L.last_ok).slice(11, 16)) : '—'}</div>${L && L.max_attempts ? `<div><span>真單送出</span>${num(L.attempts || 0)} / ${num(L.max_attempts)} 次</div>${six ? '' : `<div><span>空跑（假錢）</span>${num(L.trades_dry || 0)} 筆 ${(L.pnl_dry > 0 ? '+' : '') + Number(L.pnl_dry || 0).toFixed(2)} U</div>`}` : ''}</div></div>
   <div class="sec"><span>未平倉</span><span></span></div><div class="px" style="font-size:12px${pos ? '' : ';color:var(--mute)'}">${posTxt}</div>
-  ${simLast(L)}
+  ${six ? bets6(L) : simLast(L)}
   ${mine46.length ? `<div class="sec"><span>手動紀錄</span><span></span></div><div class="px feed">${mine46.map(e => `<div><span class="mu">${esc(e.date.slice(5).replace('-', '/'))}</span><span class="w">${esc(e.name)}　${esc(e.note || '')}</span><span class="${cls(e.amount)}" style="font-size:16px">${(e.amount > 0 ? '+' : '') + num(e.amount)}</span></div>`).join('')}</div>` : ''}
   ${L && L.strategy ? `<div class="sec"><span>使用的策略</span><span></span></div><div class="px" style="font-size:12px;line-height:1.5">${esc(L.strategy)}</div>` : ''}
-  <div class="note">目前盈虧只算真錢成交，不含空跑。</div>`;
+  <div class="note">${six ? '帳戶剩餘是錢包裡的現金，押出去還沒開獎的不算在內。每分鐘讀一次。這裡是真錢，跟攤主的模擬成績分開算。' : '目前盈虧只算真錢成交，不含空跑。'}</div>`;
   $('msc').append(A); if (M[0] === '46') $('msc').append(skillBox('m46'));
   const c = (L && L.curve || []).map(x => x[1]);
   spark($('mspk'), 64, c.length > 1 ? c : [L ? L.equity || 0 : 0, L ? L.equity || 0 : 0]);
@@ -551,7 +556,7 @@ function vSys() {
   <div class="seg"><button type="button" data-au="1" aria-pressed="${AUTO}"${AUTO ? ' class="on"' : ''}>開啟</button><button type="button" data-au="0" aria-pressed="${!AUTO}"${AUTO ? '' : ' class="on"'}>關閉</button></div>
   <div class="note">有真實事件才會放，模擬程式最多一分鐘一次。招式只是演出，不會影響下單或數字。</div>
   <div class="sec"><span>資料來源</span><span>多久讀一次</span></div>${box([['tm', '5 秒'], ['tr', '2 秒'], ['sp', '10 秒'], ['cl', '15 秒']].map(([k, t]) => r(`<span class="led ${S[k].up ? '' : 'bad'}"></span>${CAST[k].name}`, age(S[k]), t)).join('') + r(`<span class="led ${L && L.ok ? '' : 'bad'}"></span>46金`, L && L.last_ok ? '最後同步 ' + esc(String(L.last_ok).slice(11, 16)) : '還沒讀到', '5 秒'))}
-  <div class="sec"><span>警報規則</span></div>${box(r('程式沒有回應', '時神、攤主 20 秒；獵人 40 秒；影分身 60 秒', '紅燈', 'dn') + r('報價來源異常、觀測器停了', '來源要持續 20 秒才算', '紅燈', 'dn') + r('46金、25鑽斷線或停機', '真錢帳戶', '紅燈', 'dn') + r('獵人報價沒更新', '超過 10 分鐘', '紅燈', 'dn') + r('時神沒有新成交', '兩台一起算，超過 30 分鐘', '黃燈', 'gd') + r('東京主機斷線', '超過 3 分鐘', '黃燈', 'gd') + r('影分身有程式沒更新', '任何一種玩法超過 5 分鐘', '紅燈', 'dn') + r('盤口斷線、獵人抓不到報價', '盤口持續 20 秒、獵人持續 2 分鐘才算', '黃燈', 'gd'))}
+  <div class="sec"><span>警報規則</span></div>${box(r('程式沒有回應', '時神、攤主 20 秒；獵人 40 秒；影分身 60 秒', '紅燈', 'dn') + r('報價來源異常、觀測器停了', '來源要持續 20 秒才算', '紅燈', 'dn') + r('46金、25鑽、6鎊斷線或停機', '真錢帳戶', '紅燈', 'dn') + r('6鎊讀不到', '愛爾蘭主機超過 4 分鐘連不上', '黃燈', 'gd') + r('獵人報價沒更新', '超過 10 分鐘', '紅燈', 'dn') + r('時神沒有新成交', '兩台一起算，超過 30 分鐘', '黃燈', 'gd') + r('東京主機斷線', '超過 3 分鐘', '黃燈', 'gd') + r('影分身有程式沒更新', '任何一種玩法超過 5 分鐘', '紅燈', 'dn') + r('盤口斷線、獵人抓不到報價', '盤口持續 20 秒、獵人持續 2 分鐘才算', '黃燈', 'gd'))}
   <div class="sec"><span>安全</span></div>${box(r('操作權限', '不能下單，也不能改設定', '只能看') + r('配對', '換手機要重新掃 QR Code', '已配對') + r('推播通知', '警報只顯示在 App 裡', '沒有'))}`;
   $('now').onclick = async () => {
     const t = lastOk, show = (m) => { nowMsg = m; if (tab === 'sys' && S) render(); };
